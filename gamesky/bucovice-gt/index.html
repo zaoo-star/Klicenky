@@ -165,11 +165,11 @@ box(0,H-76,W,76,ink);label('Oranžová  •  skok      Modrá  •  převrácen�
 let farGround,reflections,mirror,when=-100,priorZone
 function reflectRoad(){
 if(!mirror){
-reflections=new T.WebGLCubeRenderTarget(128,{type:T.UnsignedByteType,generateMipmaps:true,minFilter:T.LinearMipmapLinearFilter})
+reflections=new T.WebGLCubeRenderTarget(96,{type:T.UnsignedByteType,generateMipmaps:true,minFilter:T.LinearMipmapLinearFilter})
 mirror=new T.CubeCamera(.35,520,reflections);scene.add(mirror)
 cars[0].body.traverse(o=>{if(o.isMesh&&o.material.isMeshPhongMaterial){let m=o.material;m.envMap=reflections.texture;m.combine=T.MixOperation;m.reflectivity=m.color.r>.25?.126:.48;m.needsUpdate=true}})}
 let zone=(arena?1+selectedJump:0)+lightMode*20
-if(elapsed<when||zone!=priorZone||elapsed-when>.31||when<1&&elapsed>when+.32){
+if(elapsed<when||zone!=priorZone||elapsed-when>(abs(me.v)>3?.45:1.75)||when<1&&elapsed>when+.32){
 when=elapsed;priorZone=zone;mirror.position.set(me.x,elev(me.x,me.y)+1.55,me.y)
 let car=cars[0].group;car.visible=false
 renderer.shadowMap.autoUpdate=false;mirror.update(renderer,scene);renderer.shadowMap.autoUpdate=true
@@ -314,6 +314,10 @@ function soilOffset(x,z,d=laneEdge(x,z)){
  let bump=.026*sin(x*1.14+z*.49)*cos(z*1.36-x*.26)+.019*sin(z*.64-x*1.05)+.009*sin(z*2.39+x*1.43)
  return gain*(bump-.067*(1-fadeBand((d-2)/2.6)))
 }
+function standingWater(x,z){
+ let b=.47*sin(x*.61+z*.37)+.33*sin(z*1.14-x*.43)+.20*cos(x*1.51+z*.84)
+ return fadeBand((b-.12)/.46)
+}
 function footprint(x,z){
  let cell=laneCell(x,z),d=laneEdge(x,z,cell),stone=square(x,z)
  let walk=cell.urban&&d>.08&&d<2.66
@@ -369,7 +373,10 @@ for(let i=0;i<4;i++){
  let fault=cars[0]?.frame?.legs[i],bent=fault?.bend||0,flat=fault?.flat||0;let wheel=h.wheels[i],s=i<2?-1:1,fw=!(i%2),x=fw?1.27:-1.43,y=.882*s
  x-=fault?.back||0;y-=s*bent*.115;let wx=m.x+x*C-y*S,wz=m.y+x*S+y*C
  let ground=footprint(wx,wz),gravel=ground.loose>.5,mu=ground.mu,uneven=ground.rough
- wheel.terrain=ground.name;wheel.mu=mu
+ let waterFilm=wet&&ground.name==='ASFALT'&&!h.active?standingWater(wx,wz):0
+ let hydro=waterFilm*fadeBand((groundSpeed-11)/24)
+ mu*=1-.36*hydro
+ wheel.film=waterFilm;wheel.terrain=ground.name;wheel.mu=mu
  let contact=elev(wx,wz)-centerHeight-pitchRoad*x-bank*y+uneven-flat*.105-bent*.038+sin(wheel.spin)*flat*.021
  if(fault?.gone)contact-=.136;let previous=wheel.offset
  wheel.offset+=clamp(contact-previous,-dt*2.35,dt*2.35)
@@ -378,10 +385,11 @@ for(let i=0;i<4;i++){
  let velocity=(wheel.offset-previous)/dt
  let stroke=velocity-h.bv
  let damping=(stroke>0?.019:.029)*stroke/(1+.24*abs(stroke))
+ let stopForce=fadeBand((compression-.075)/.061)*.092-fadeBand((-compression-.095)/.055)*.061
  let undulation=clamp((wheel.offset-roughMean)*1.32+damping,-.125,.115)
  let rest=(fw?front:1-front)*.5
  let transfer=(fw?.54:.46)*balance
- let vertical=clamp((rest-s*transfer)*h.pressure+undulation+max(0,compression-.105)*1.7,0,.81)
+ let vertical=clamp((rest-s*transfer)*h.pressure+undulation+stopForce,0,.81)
  if(h.pressure<.09)vertical*=h.pressure/.09
  wheel.load=vertical;if(gravel&&!h.active&&!fault?.gone&&vertical>.035&&groundSpeed>.27)compressGrass(wx,wz,vertical)
  let grip=(fault?.gone?0:(1-.52*flat-.15*bent))*9.81*mu*vertical*clamp(1.075-.30*vertical,.82,1.08)
@@ -404,7 +412,7 @@ for(let i=0;i<4;i++){
  if(vertical<.012||fault?.gone||abs(u)<2.5||abs(rawSlip-history)>1.05)history=rawSlip
  wheel.lateralFlex=history+(rawSlip-history)*follow
  let lat=wheel.lateralFlex*(fw?10.9:12.1)
- let release=gravel?.205+.106*ground.turf:wet?.24:.155
+ let release=gravel?.205+.106*ground.turf:wet?.24+.088*hydro:.155
  for(let j=0;j<count;j++){
  let scale=max(3.1,abs(u),abs(rim)),sx=(rim-u)*13.2/scale
  let sy=lat*max(3.1,abs(u))/scale
@@ -430,6 +438,7 @@ for(let i=0;i<4;i++){
  wheel.skid=!fault?.gone&&vertical>.015?clamp(max(spinSlip,(abs(slip)-.103)*5.5),0,1):0
  if(wheel.skid>.075)h.tracks|=1<<i
  h.scrub=max(h.scrub,wheel.skid)
+ if(!fault?.gone&&hydro>0)longitudinal-=clamp(u*.33,-1,1)*vertical*hydro*1.21;
  if(!fault?.gone&&ground.loose>0){
  let resistance=ground.loose*(.047+.029*ground.turf+.043*ground.earth)*(wet?1.31:1)
  longitudinal-=clamp(u*1.27,-1,1)*vertical*9.81*resistance*(1+min(abs(u),40)*.027)
@@ -1451,6 +1460,30 @@ function oakKit(species){
    if(l>10){g.strokeStyle='#ffefb53d';g.lineWidth=.85;g.beginPath();g.moveTo(x-dx,y-dy);g.lineTo(x+.72*dx,y+.72*dy);g.stroke()}
   }
 
+  if(species===3){
+   function stroke(x,y,X,Y,w,color){
+    g.beginPath();g.moveTo(x,y);g.lineTo(X,Y);g.lineWidth=w;g.strokeStyle=color;g.stroke()
+   }
+   stroke(384,765,384,34,10,'#463729')
+   for(let j=0;j<24;j++){
+    let t=j/24,base=736-t*648
+    for(let d of [-1,1]){
+     let span=(.92+R()*.34)*279*(1-t*t),rise=48+122*R()*(1-t)
+     stroke(384,base,384+d*span,base-rise,5,'#4b4534')
+     for(let k=0;k<23;k++){
+      let f=k/23,x=384+d*f*span,y=base-rise*f,a=R()*1.97-.4
+      let l=(33+R()*61)*(1-.56*t),dx=d*cos(a)*l,dy=-sin(a)*l
+      let light=18+15*t+R()*10+6*f,hue=92+R()*21
+      stroke(x,y,x+dx,y+dy,6,'hsl('+hue+',29%,'+light+'%)')
+      for(let q=0;q<22;q++){
+       let m=q/22,b=a+(q%2?.61:-.61),L=8+R()*19
+       stroke(x+m*dx,y+m*dy,x+m*dx+d*cos(b)*L,y+m*dy-sin(b)*L,3.8,'hsl('+hue+',37%,'+(light+m*9)+ '%)')
+      }
+     }
+    }
+   }
+   return
+  }
   let branches=[]
   for(let m=0;m<13;m++){
    let a=m*2.399963,span=Math.sqrt((m+.3)/13),x=375+span*cos(a)*236,y=367+span*sin(a)*240
@@ -1495,12 +1528,29 @@ function oakKit(species){
   fol.tri(C,D,O,c,[1,1],[0,1],[.5,.5])
   fol.tri(D,A,O,c,[0,1],[0,0],[.5,.5])}
  let V=(x,y,z)=>new T.Vector3(x,y,z)
- let height=[6.85,8.48,5.57][species]
- let lean=species===1?.16:.47
+ let height=[6.85,8.48,5.57,10.48][species]
+ let lean=species===3?.083:species===1?.16:.47
  let center=y=>V(lean*(sin(y*.88+.32)-.9),y,lean*.71*(cos(y*1.16)+.79))
  let root=V(0,1.78,0)
  for(let i=1;i<=7;i++){let p=center(1.78+i*(height-1.78)/7);limb(root,p,.163-.018*i,.146-.018*i);root=p}
- for(let j=0;j<15;j++){
+ if(species===3){
+  for(let j=0;j<14;j++){
+   let f=j/14,n=j<10?8:6,h=1.96+f*8.98,A=center(h)
+   for(let k=0;k<n;k++){
+    let frac=(j+(k+R())/n)/14;A=center(1.73+frac*8.92);let a=(j*8+k)*2.39996+.58*R(),r=(2.06+R()*1.81)*(1-.94*frac),dx=cos(a),dz=sin(a)
+    let drop=r*(.11+.54*R())-.43*frac,col=j<3?0x909a88:j<8?0xb7c4c0:0xcad3ca
+    let P=(u,v)=>[A.x+r*(u*dx-v*dz),A.y+.31*(1-u)-u*drop-r*(.7+.23*sin(a))*Math.abs(v)-.19*sin(3*u),A.z+r*(u*dz+v*dx)]
+    let O=P(0,0),tip=P(1,0)
+    if(k%2===0)limb(A,V(...P(.78,0)),.041,.009)
+    for(let side of [-.38,.38]){
+     let edge=P(0,side),end=P(1,side),s=side<0?0:1
+     fol.tri(O,edge,end,col,[.5,0],[s,0],[s,1])
+     fol.tri(O,end,tip,col,[.5,0],[s,1],[.5,1])
+    }
+   }
+  }
+  for(let i=0;i<3;i++)tuft(root,i*1.04,.21,0xc3cfb1)
+ }else for(let j=0;j<15;j++){
   let t=j/15,a=j*2.39996+.87*R(),h=2.11+t*(height-2.34)
   let span=[2.98,1.97,3.24][species]*(.73+.41*R())*(1-.64*t**3)
   let A=center(h),B=A.clone().add(V(.39*span*cos(a),.31+.51*R(),.39*span*sin(a)))
@@ -1532,7 +1582,7 @@ function oakKit(species){
    g.strokeStyle=['#150f0a70','#ad94785c','#493b2a84','#85776967','#332f259a'][i%5];g.lineWidth=w
    for(let v of [y,y-512]){g.beginPath();g.moveTo(x,v);g.bezierCurveTo(x+2,v+h*.44,x-3,v+h*.49,x+R()*3,v+h);g.stroke()}
   }})
- let [pts,ix]=timber[species],stem=batch(master,bark)
+ let [pts,ix]=timber[species===3?1:species],stem=batch(master,bark)
  for(let i=0;i<ix.length;i+=3){
  let vs=ix.slice(i,i+3).map(n=>pts.slice(3*n,3*n+3))
  let uv=vs.map(([x,y,z])=>[.5+atan2(z,x)/(2*PI),y*.73])
@@ -1544,14 +1594,14 @@ function oakKit(species){
 }
 function sprout(parent,list,town=false){
  if(!list.length)return
- if(!treeKit)treeKit=[0,1,2].map(oakKit)
+ if(!treeKit)treeKit=[0,1,2,3].map(oakKit)
  let all=list
- for(let species=0;species<3;species++){
- list=all.filter(p=>(town?0:Math.floor(1.499+1.499*sin(p.x*19.42+p.z*31.92)))===species)
+ for(let species=0;species<4;species++){
+ list=all.filter(p=>(town?0:sin(p.x*.194+p.z*.083)+.67*cos(p.z*.288-p.x*.06)+.51*sin(p.x*27+p.z)> .93?3:Math.floor(1.499+1.499*sin(p.x*19.42+p.z*31.92)))===species)
  if(!list.length)continue
  for(let ref of treeKit[species]){
  let o=new T.InstancedMesh(ref.geometry,ref.material,list.length);o.castShadow=o.receiveShadow=true
- o.layers.set(0)
+ o.layers.set(3)
  let c=new T.Color
  list.forEach(({x,z,radius},i)=>{
  let r=town?.47:radius*(.292+.028*sin(x+z)),t=sin(x*92+z*13),s=town?.431:.64+radius*.114+.105*t
@@ -1562,22 +1612,71 @@ function sprout(parent,list,town=false){
  o.setMatrixAt(i,m);o.setColorAt(i,c.set(t>.76?0xffdc9f:t<-.47?0xb7d2ca:0xf2f9da))})
  parent.add(o);o.userData.oak=true
  }}}
+const landIndex=new Map()
+function terrainIndex(stride){
+ if(landIndex.has(stride))return landIndex.get(stride)
+ let a=[],N=128,p=(x,z)=>z*129+x
+ for(let j=0;j<N;j+=stride)for(let i=0;i<N;i+=stride){
+ let b=i+stride,d=j+stride
+ if(stride===1||i&&j&&b<N&&d<N){
+ a.push(p(i,j),p(i,d),p(b,j),p(i,d),p(b,d),p(b,j))
+ }else{
+ // All resolutions share the one-metre perimeter of the tile.
+ let c=p(i+stride/2,j+stride/2)
+ function side(x,z,dx,dz,edge){
+ let n=edge?stride:1
+ for(let k=0;k<n;k++)a.push(c,p(x+dx*k/n,z+dz*k/n),p(x+dx*(k+1)/n,z+dz*(k+1)/n))}
+ side(i,j,0,stride,i===0);side(i,d,stride,0,d===N)
+ side(b,d,0,-stride,b===N);side(b,j,-stride,0,j===0)
+ }}
+ let index=new T.Uint16BufferAttribute(a,1);landIndex.set(stride,index);return index
+}
+function thinGrove(o,x,z){
+ let u=o.userData
+ if(!u.saved){
+  u.saved=o.instanceMatrix.array.slice();u.tints=o.instanceColor.array.slice()
+  o.computeBoundingSphere()
+ }
+ if((x-u.lx)**2+(z-u.lz)**2<9)return
+ u.lx=x;u.lz=z
+ let count=0
+ for(let j=0,k=0;j<u.saved.length;j+=16,k+=3){
+ let dx=u.saved[j+12]-x,dz=u.saved[j+14]-z
+ if(dx*dx+dz*dz>67*67)continue
+ o.instanceMatrix.array.set(u.saved.subarray(j,j+16),count*16)
+ o.instanceColor.array.set(u.tints.subarray(k,k+3),count*3);count++}
+ o.count=count;o.instanceMatrix.needsUpdate=o.instanceColor.needsUpdate=true
+}
 function groveLOD(x,z){
  for(let chunk of chunks.values()){
  let g=chunk.facades,dx=max(0,abs(chunk.i*128+64-x)-64),dz=max(0,abs(chunk.j*128+64-z)-64)
- let near=dx*dx+dz*dz<112*112
+ let dist=dx*dx+dz*dz,near=dist<68*68
+ swapTerrain(chunk,x,z)
  if(near&&!g.userData.grown){
  sprout(g,g.userData.poles.filter(p=>p.radius));g.userData.grown=true}
- for(let o of g.children)if(o.userData.oak)o.visible=near
+ for(let o of g.children){
+ if(o.userData.oak){
+ if(near)thinGrove(o,x,z)
+ o.visible=near&&o.count>0
+ }else if(o.material===leaves)o.castShadow=false
+ }
  }}
-
+let adaptScale=1,frameCost=0,ticks=0,shadowCounter=0
+function tuneFrame(ms){
+ if(state!=='run'||map||!renderer||ms>180||ms<3){ticks=0;return}
+ frameCost=frameCost?frameCost*.91+ms*.09:ms
+ if(++ticks<54)return
+ ticks=0
+ if(frameCost>32)adaptScale=max(.72,adaptScale-.095)
+ else if(frameCost<19)adaptScale=min(1,adaptScale+.055)
+}
 
 function greens(){
 for(let img of [localPhoto,worldPhoto]){let c=document.createElement('canvas');c.width=c.height=img.width;let g=c.getContext('2d');g.drawImage(img,0,0);photos.push(g.getImageData(0,0,c.width,c.height).data)}
 leaves=new T.MeshLambertMaterial({side:T.DoubleSide,alphaTest:.47,vertexColors:true})
 leaves.onBeforeCompile=sh=>{
 sh.vertexShader=sh.vertexShader.replace('#include <beginnormal_vertex>','vec3 objectNormal=normalize(vec3(.33*sin(position.x),.61+uv.y,.34*cos(position.z)));');sh.fragmentShader=sh.fragmentShader.replace('#include <normal_fragment_begin>','#include <normal_fragment_begin>\nnormal*=faceDirection;').replace('#include <opaque_fragment>','outgoingLight*=.69+.87*vMapUv.y;\n#include <opaque_fragment>');sh.vertexShader='varying vec3 branchView;\n'+sh.vertexShader.replace('#include <project_vertex>','#include <project_vertex>\nbranchView=mvPosition.xyz;')
-sh.fragmentShader='varying vec3 branchView;\n'+sh.fragmentShader.replace('#include <alphatest_fragment>','#include <alphatest_fragment>\nif(length(branchView)<88.)discard;float proximity=length(branchView.xy);if(-branchView.z<9.5 && proximity<2.8 && (proximity<2.15||fract(dot(gl_FragCoord.xy,vec2(.127,.371)))>(proximity-2.15)/.65))discard;')}
+sh.fragmentShader='varying vec3 branchView;\n'+sh.fragmentShader.replace('#include <alphatest_fragment>','#include <alphatest_fragment>\nif(length(branchView)<54.)discard;float proximity=length(branchView.xy);if(-branchView.z<9.5 && proximity<2.8 && (proximity<2.15||fract(dot(gl_FragCoord.xy,vec2(.127,.371)))>(proximity-2.15)/.65))discard;')}
 leaves.map=texture(512,512,g=>{
 seed=331
 let qseed=67,noise=()=>((qseed=Math.imul(qseed,1664525)+1013904223>>>0)/4294967296)
@@ -1929,14 +2028,45 @@ chip.updateMatrix();rubble.setMatrixAt(i,chip.matrix);rubble.setColorAt(i,new T.
 rubble.instanceMatrix.needsUpdate=true;if(rubble.instanceColor)rubble.instanceColor.needsUpdate=true
 }
 
-function terrain(x,z,size,n,material,offset=0){
-let g=new T.PlaneGeometry(size,size,n,n);g.rotateX(-PI/2);let p=g.attributes.position
-for(let i=0;i<p.count;i++){let X=x+p.getX(i),Z=z+p.getZ(i);p.setY(i,elev(X,Z)+soilOffset(X,Z)+offset)}
-g.computeVertexNormals();let obj=mesh(g,material);obj.position.set(x,0,z);obj.receiveShadow=true;return obj}
+const topology=new Map
+function landMesh(x,z,stride){
+ let shape=topology.get(stride)
+ if(!shape){
+  let raw=terrainIndex(stride).array,remap=new Map,coords=[],indices=new Uint16Array(raw.length)
+  for(let i=0;i<raw.length;i++){
+   let k=raw[i]
+   if(!remap.has(k)){remap.set(k,coords.length/2);coords.push(k%129,Math.floor(k/129))}
+   indices[i]=remap.get(k)
+  }
+  shape={coords,indices};topology.set(stride,shape)
+ }
+ let {coords,indices}=shape,count=coords.length/2,pos=new Float32Array(count*3),uv=new Float32Array(count*2)
+ for(let i=0;i<count;i++){
+  let a=coords[2*i],b=coords[2*i+1],X=x+a-64,Z=z+b-64
+  uv[i*2]=a/128;uv[i*2+1]=1-b/128
+  pos[i*3]=a-64;pos[i*3+1]=elev(X,Z)+soilOffset(X,Z);pos[i*3+2]=b-64
+ }
+ let g=new T.BufferGeometry
+ g.setAttribute('position',new T.BufferAttribute(pos,3));g.setAttribute('uv',new T.BufferAttribute(uv,2))
+ g.setIndex(new T.BufferAttribute(indices,1));g.computeVertexNormals();return g
+}
+function landLevel(x,z,X,Z){
+ let dist=max(0,abs(X-x)-64)**2+max(0,abs(Z-z)-64)**2
+ return dist<38*38?1:dist<96*96?2:dist<180*180?4:8
+}
+function swapTerrain(chunk,x,z){
+ let o=chunk.land,X=o.position.x,Z=o.position.z
+ let stride=landLevel(x,z,X,Z)
+ if(stride===chunk.stride)return
+ if(stride>chunk.stride&&landLevel(x+clamp(X-x,-14,14),z+clamp(Z-z,-14,14),X,Z)<=chunk.stride)return
+ let old=o.geometry
+ o.geometry=landMesh(X,Z,stride);chunk.stride=stride;old.dispose()
+}
+
 function pave(i,j){
 let x=i*128,z=j*128,rs=get(i,j).filter(o=>o.w),city=abs(x+64)<1024&&abs(z+64)<1536
-return texture(1024,1024,g=>{
-g.scale(8,8);g.translate(-x,-z)
+let res=rs.length?1024:384;return texture(res,res,g=>{
+g.scale(res/128,res/128);g.translate(-x,-z)
 let r=city?1024:11200;g.drawImage(city?localPhoto:worldPhoto,-r,-r*111200/72900,2*r,2*r*111200/72900)
 g.fillStyle='#80984e26';g.fillRect(x,z,128,128)
 g.lineCap='round'
@@ -1974,7 +2104,7 @@ for(let t of [.34,.77])line(l(t),'#21252720',.62)}}
 for(let o of rs)if(o.w>=3.8){let [a,b]=o.p,A=atan2(b[1]-a[1],b[0]-a[0]);for(let dir of [-1,1]){let h=(o.w+.15)*dir;line(o.p.map(([x,y])=>[x-sin(A)*h,y+cos(A)*h]),'#6d6c66',.13,[.1,.94])}}
 for(let [u,v]of crossings)if(abs(u-x-64)<70&&abs(v-z-64)<70){let o=rs.find(o=>project(u,v,...o.p)[0]<1);if(!o)continue
 let a=project(u,v,...o.p)[2];g.save();g.translate(u,v);g.rotate(a);g.fillStyle='#e2e2d8';for(let b=-o.w+.5;b<o.w-.5;b++)g.fillRect(-1.6,b,3.2,.52);g.restore()}
-seed=1+abs(idx(i,j));for(let a=0;a<14000;a++){g.fillStyle=a%2?'#ffffff0d':'#11131816';g.fillRect(x+128*rand(),z+128*rand(),.5*rand(),.24)}
+seed=1+abs(idx(i,j));for(let a=0;a<(rs.length?1850:220);a++){g.fillStyle=a%2?'#ffffff0d':'#11131816';g.fillRect(x+128*rand(),z+128*rand(),.5*rand(),.24)}
 })}
 let wallMat,solidMat,roofMat
 function materials(){greens();
@@ -2462,7 +2592,9 @@ diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(1.16,1.07,.83),smoot
 float seam=abs(fract(w.x*.117+w.y*.123+macro*.09+patchy*.037+sand*.013)-.5);
 float split=(1.-smoothstep(.0008,.004+fwidth(seam),seam))*smoothstep(.5,.8,macro)*(1.-smoothstep(10.,28.,length(w-cameraPosition.xz)));
 diffuseColor.rgb*=1.-.53*streetMask*split;
-float pools=water*smoothstep(.22,.74,worn)*streetMask;
+float pools=0.;if(water>.001){float basin=.47*sin(w.x*.61+w.y*.37)+.33*sin(w.y*1.14-w.x*.43)+.20*cos(w.x*1.51+w.y*.84);
+pools=water*streetMask*(.09+.91*smoothstep(.12,.58,basin+.16*(sand-.5)));}
+diffuseColor.rgb*=1.-pools*.22;
 diffuseColor.rgb*=clamp(.53+pores*.49+grains*.22+worn*.23,.49,1.42)*(1.-.52*water);
 `).replace('#include <opaque_fragment>',`
 vec3 eyeDir=normalize(cameraPosition-wp);
@@ -2491,7 +2623,7 @@ rainTarget=new T.WebGLRenderTarget(640,360,{minFilter:T.LinearFilter,magFilter:T
 rainCam=new T.PerspectiveCamera()
 groundMatrix=new T.Matrix4
 roadUniforms={grit:{value:grit},wetMirror:{value:rainTarget.texture},groundVP:{value:groundMatrix},water:{value:0},evening:{value:1},sunVector:{value:new T.Vector3},carPos:{value:new T.Vector3},carDir:{value:new T.Vector2}}
-cam.layers.enable(2)
+cam.layers.enable(2);cam.layers.enable(3)
 lightRig=new T.Group;cars[0].body.add(lightRig)
 let flare=texture(96,96,g=>{let grad=g.createRadialGradient(48,48,1,48,48,47);grad.addColorStop(0,'#fff');grad.addColorStop(.21,'#ffffff8a');grad.addColorStop(.6,'#ffffff20');grad.addColorStop(1,'#ffffff00');g.fillStyle=grad;g.fillRect(0,0,96,96)})
 for(let s of [-1,1]){
@@ -2532,13 +2664,13 @@ renderer.shadowMap.autoUpdate=false;renderer.setRenderTarget(rainTarget);rendere
 
 
 function init(){
-renderer=new T.WebGLRenderer({canvas:$('road'),antialias:true,powerPreference:'high-performance'})
+renderer=new T.WebGLRenderer({canvas:$('road'),antialias:false,powerPreference:'high-performance'})
 renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap
 scene=new T.Scene;cam=new T.PerspectiveCamera(59,1,.12,4000)
 scene.fog=new T.FogExp2(0xd4e1e2,.0038)
 scene.add(new T.HemisphereLight(0xfffaff,0xb0a899,1.52))
 sun=new T.DirectionalLight(0xfff2d9,2.04);scene.add(sun,sun.target);sun.castShadow=true
-Object.assign(sun.shadow.camera,{left:-37,right:37,top:37,bottom:-37,near:.1,far:240});sun.shadow.camera.updateProjectionMatrix();sun.shadow.mapSize.set(2048,2048);sun.shadow.bias=-.00015;sun.shadow.normalBias=.021
+Object.assign(sun.shadow.camera,{left:-37,right:37,top:37,bottom:-37,near:.1,far:240});sun.shadow.camera.updateProjectionMatrix();sun.shadow.mapSize.set(1536,1536);sun.shadow.bias=-.00015;sun.shadow.normalBias=.021
 sky=mesh(new T.SphereGeometry(3700,48,32),new T.ShaderMaterial({uniforms:{time:{value:0},day:{value:1},sunDir:{value:new T.Vector3}},side:T.BackSide,depthWrite:false,vertexShader:'varying vec3 dir;void main(){dir=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:`varying vec3 dir;
 uniform float day,time;
 uniform vec3 sunDir;
@@ -2561,7 +2693,7 @@ gl_FragColor=vec4(pow(max(c,vec3(0.)),vec3(2.2)),1.);}`}))
 materials()
 grit=texture(256,256,g=>{for(let x=0;x<256;x++)for(let y=0;y<256;y++){let n=Math.floor(rand()*245);g.fillStyle='rgb('+n+','+n+','+n+')';g.fillRect(x,y,1,1)}});grit.colorSpace=T.NoColorSpace
 let farMat=mat(0xffffff);farMat.map=new T.Texture(worldPhoto);farMat.map.colorSpace=T.SRGBColorSpace;farMat.map.needsUpdate=true
-farGround=mesh(new T.PlaneGeometry(6144,6144,384,384).rotateX(-PI/2),farMat);farGround.layers.set(2)
+farGround=mesh(new T.PlaneGeometry(6144,6144,224,224).rotateX(-PI/2),farMat);farGround.layers.set(2)
 farMat.onBeforeCompile=shader=>{shader.vertexShader=shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n transformed.y-=18.0*(1.0-smoothstep(140.0,198.0,distance(cameraPosition.xz,(modelMatrix*vec4(position,1.)).xz)));')}
 cars=[auto(0xff4412,7),...colors.map((c,i)=>auto(c,i+1))]
 townDetails();lotBuild();lighting();nightSetup()
@@ -2580,20 +2712,21 @@ waiting.push([hypot(dx,dz)-.45*(dx*cos(a)+dz*sin(a)),i,j])}
 waiting.sort((a,b)=>a[0]-b[0])
 for(let [rank,i,j]of waiting.slice(0,chunks.has(idx(tile(x),tile(z)))?1:6)){
 let g=new T.Group;scene.add(g);let m=mat(0xffffff);m.map=pave(i,j);m.map.anisotropy=min(8,renderer.capabilities.getMaxAnisotropy());m.onBeforeCompile=roadShader
-let t=terrain(i*128+64,j*128+64,128,128,m);t.layers.set(2);g.add(t);let facades=new T.Group;g.add(facades);decorate(facades,i,j);
+let tx=i*128+64,tz=j*128+64,stride=landLevel(x,z,tx,tz)
+let t=mesh(landMesh(tx,tz,stride),m,g);t.position.set(tx,0,tz);t.receiveShadow=true;t.layers.set(2);g.add(t);let facades=new T.Group;g.add(facades);decorate(facades,i,j);
 let ctx=m.map.image.getContext('2d');ctx.save()
 for(let pole of facades.userData.poles)if(pole.r>.15){
  let X=pole.x,Z=pole.z
  let shade=ctx.createRadialGradient(X,Z,.16,X,Z,3.44)
  shade.addColorStop(0,'#1c130ad1');shade.addColorStop(.31,'#28190977');shade.addColorStop(1,'#29230a00')
  ctx.fillStyle=shade;ctx.fillRect(X-3.5,Z-3.5,7,7)
- for(let j=0;j<125;j++){
+ for(let j=0;j<46;j++){
  let a=j*2.39996,r=.35+2.6*(.5+.5*sin(j*17.53+X*3+Z))
  let x=X+cos(a)*r,z=Z+sin(a)*r
  if(laneEdge(x,z)<.06)continue
  ctx.fillStyle=['#8c5c2c96','#aa843b8c','#38381ca6','#bc975682'][j%4]
  ctx.beginPath();ctx.ellipse(x,z,.09+.041*sin(j),.053,a,0,6.284);ctx.fill()}}
-ctx.restore();chunks.set(idx(i,j),{i,j,g,facades})}}
+ctx.restore();chunks.set(idx(i,j),{i,j,g,facades,land:t,stride})}}
 function position(obj,p,lift=0){
 let {x,y:z,a}=p,dx=cos(a),dz=sin(a)
 obj.position.set(x,elev(x,z)+lift,z)
@@ -2723,9 +2856,9 @@ function wild(x,z,a){sweepField(x,z);groveLOD(x,z);
  for(let [key,t]of vergeTiles)if(abs(t.i-X)>3||abs(t.j-Z)>3){if(t.obj){scene.remove(t.obj);t.obj.geometry.dispose()}if(t.plants){t.plants.removeFromParent();t.plants.geometry.dispose()}vergeTiles.delete(key)}
  let todo=[]
  for(let i=X-3;i<=X+3;i++)for(let j=Z-3;j<=Z+3;j++){
- let key=i+','+j;if(vergeTiles.has(key)){let plant=vergeTiles.get(key).plants;if(plant)plant.visible=hypot(i*24+12-x,j*24+12-z)<64;continue}
+ let key=i+','+j;if(vergeTiles.has(key)){let t=vergeTiles.get(key),dist=(i*24+12-x)**2+(j*24+12-z)**2;if(t.plants)t.plants.visible=dist<53*53;if(t.obj)t.obj.visible=dist<37*37;continue}
  let dx=i*24+12-x,dz=j*24+12-z
- todo.push([hypot(dx,dz)-.37*(dx*cos(a)+dz*sin(a)),key,i,j])}
+ if(dx*dx+dz*dz>62*62)continue;todo.push([hypot(dx,dz)-.37*(dx*cos(a)+dz*sin(a)),key,i,j])}
  todo.sort((a,b)=>a[0]-b[0])
  for(let [d,key,i,j] of todo.slice(0,vergeTiles.size?3:12)){
  let patch={p:[],u:[],c:[]};let tileData={i,j};vergeTiles.set(key,tileData)
@@ -2742,7 +2875,7 @@ function wild(x,z,a){sweepField(x,z);groveLOD(x,z);
  pos.push(x-dx,y,z-dz,x+dx,y,z+dz,x+dz*1.6+w*.4,y+h,z-dx*1.6)
  for(let k of [.31,.42,1.52])col.push(m.r*k*b,m.g*k*b,m.b*k*b)
  uv.push(0,0,1,0,.5,h+.12)}
- for(let n=0;n<790;n++){
+ for(let n=0;n<(roads.length?680:372);n++){
  let u=i*24+24*R(),v=j*24+24*R()
  if(square(u,v)||walls.some(o=>u>o.x-.5&&u<o.u+.5&&v>o.y-.5&&v<o.v+.5))continue
  let edge=22
@@ -2753,19 +2886,20 @@ function wild(x,z,a){sweepField(x,z);groveLOD(x,z);
  if(!walls.length&&edge<14&&R()<.52)growTuft(patch,u,elev(u,v)+soilOffset(u,v,edge)-.05,v,1.42,.25+.28*R(),R()*3.14,1,.62+R()*.33)
  continue}
  let y=elev(u,v)+soilOffset(u,v,edge)-.041,h=(.21+.19*R()+.08*sin(u*.81+v*.31))*(lush?1:.76),m=colors[lush?Math.floor(R()*7):5],b=.7+.48*R()
- let thicket=lush&&edge>2.65&&edge<19&&R()<.033
+ let grove=sin(.47*u+.21*v)+.71*cos(.37*v-.27*u)
+ let thicket=lush&&edge>2.34&&R()<(grove>.51?.28:.046)
  let band=sin(u*.77+v*.63)+.59*cos(v*.91-u*.27)
  let tall=clamp(.53+.17*band+.22*R(),.36,1.14)
  let type=thicket?3:R()<.052?2:(!lush||band>.92?1:0)
  let baseY=y-.064,w=thicket?1.42+R()*1.34:1.24+R()*.6
- let high=thicket?.89+R()*.94:tall*(type===2?1.3:1.09)*(.86+.31*R())
- let axis=R()*3.14;if(thicket)b*=.59
+ let trim=.51+.49*fadeBand((edge-1.08)/1.45);h*=trim;let high=thicket?.89+R()*1.29:tall*trim*(type===2?1.3:1.09)*(.86+.31*R())
+ let axis=R()*3.14;if(thicket)b*=.52+.19*sin(u*.66);else b*=.91+.13*grove
  if(edge>1.36&&edge<7&&band>-.75){
   let X=u+.33*cos(axis),Z=v+.33*sin(axis)
   growTuft(patch,X,elev(X,Z)+soilOffset(X,Z)-.062,Z,.72+.45*R(),.28+.37*R(),axis+.83,band>.45?1:0,b*.87)
  }
  for(let k=0;k<(thicket?3:2);k++)growTuft(patch,u,baseY,v,w,high,axis+k*(thicket?1.047:1.57),type,b)
- for(let k=0;k<8;k++){
+ for(let k=0;k<5;k++){
  let t=R()*6.28,r=R()*.51
  blade(u+cos(t)*r,y,v+sin(t)*r,.009+.019*R(),h*(.67+.78*R()),m,b,t)}
 
@@ -2789,7 +2923,7 @@ let lens
 function develop(){
  if(!renderer.capabilities.isWebGL2){renderer.render(scene,cam);return}
  if(!lens){
- let target=new T.WebGLRenderTarget(W,H,{samples:Math.min(4,renderer.capabilities.maxSamples),depthTexture:new T.DepthTexture(W,H),type:renderer.extensions.has('EXT_color_buffer_float')?T.HalfFloatType:T.UnsignedByteType})
+ let target=new T.WebGLRenderTarget(W,H,{samples:0,depthTexture:new T.DepthTexture(W,H),type:renderer.extensions.has('EXT_color_buffer_float')?T.HalfFloatType:T.UnsignedByteType})
  let stage=new T.Scene,ortho=new T.OrthographicCamera(-1,1,1,-1,0,2)
  let u={frameTex:{value:target.texture},depthTex:{value:target.depthTexture},px:{value:new T.Vector2},light:{value:new T.Vector3},warm:{value:0},rush:{value:0}}
  let pass=new T.ShaderMaterial({uniforms:u,depthTest:false,depthWrite:false,vertexShader:'varying vec2 v;void main(){v=uv;gl_Position=vec4(position.xy,0.,1.);}',fragmentShader:`
@@ -2805,14 +2939,14 @@ function develop(){
  vec3 c=sampleLight(v);
  vec2 d=v-.5;
  float r=length(d);
- float distant=smoothstep(42.,220.,z)*(1.-smoothstep(600.,1200.,z));
+ float distant=smoothstep(52.,220.,z)*(1.-smoothstep(600.,1200.,z));
  vec2 blur=px*(distant*1.6+1.6*(1.-smoothstep(1.,3.,z)));
  vec2 flow=d*r*r*rush*.068;
  vec3 soft=vec3(0.),halo=vec3(0.);
  float ao=0.;
  vec2 axis=vec2(.81,.59);
- for(int i=0;i<8;i++){
- float t=(float(i)+.5)/8.;
+ for(int i=0;i<6;i++){
+ float t=(float(i)+.5)/6.;
  axis=mat2(-.737,.676,-.676,-.737)*axis;
  soft+=sampleLight(v+axis*blur*t+flow*(t-.5));
  vec3 b=sampleLight(v+axis*px*t*14.);
@@ -2822,20 +2956,25 @@ function develop(){
  float radius=.14+.74*t;
  ao+=max(0.,max(a,e))/(.09+max(0.,max(a,e)))*smoothstep(.015,.16,a+e)*(1.-smoothstep(radius,2.*radius,max(a,e)));
  }
- c=mix(c,soft*.125,.78);
- c*=1.-min(.46,ao*.092)*(1.-smoothstep(40.,105.,z));
+ c=mix(c,soft/6.,.78);
+ vec3 a0=sampleLight(v-vec2(px.x,0.)),a1=sampleLight(v+vec2(px.x,0.));
+ vec3 a2=sampleLight(v-vec2(0.,px.y)),a3=sampleLight(v+vec2(0.,px.y));
+ vec3 weighted=(a0+a1+a2+a3)*.25;
+ float contrast=length(c-weighted);
+ c=mix(c,weighted,.37*smoothstep(.058,.30,contrast));
+ c*=1.-min(.46,ao*.121)*(1.-smoothstep(40.,105.,z));
  vec2 delta=light.xy-v;
  float glow=light.z*exp(-2.45*length(delta*vec2(px.y/px.x,1.)));
  float rays=0.;
  if(glow>.012){
  float jitter=fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711,.005837))));
- for(int i=0;i<18;i++){
- vec2 q=v+delta*(float(i)+jitter)*.026;
+ for(int i=0;i<12;i++){
+ vec2 q=v+delta*(float(i)+jitter)*.039;
  rays+=smoothstep(160.,850.,depth(clamp(q,.001,.999)))*(1.-smoothstep(.48,.52,max(abs(q.x-.5),abs(q.y-.5))));
  }}
  vec3 gold=vec3(1.,.665,.306);
- c+=gold*glow*(.174+.042*rays)*smoothstep(2.,21.,z);
- c+=halo*.016;
+ c+=gold*glow*(.162+.065*rays)*smoothstep(2.,21.,z);
+ c+=halo*.021;
  float haze=(1.-exp(-.0027*min(z,250.)))*(1.-smoothstep(800.,1700.,z))*warm;
  c=mix(c,vec3(.86,.685,.46),haze*.61);
  float l=dot(c,vec3(.2126,.7152,.0722));
@@ -2852,7 +2991,7 @@ function develop(){
  lens={stage,target,ortho,u}
  }
  let {stage,target,ortho,u}=lens
- let scale=min(1,Math.sqrt(2073600/(W*H)));target.setSize(Math.ceil(W*scale),Math.ceil(H*scale));u.px.value.set(1/target.width,1/target.height)
+ let scale=min(1,Math.sqrt(1920000/(W*H)))*adaptScale;target.setSize(Math.ceil(W*scale),Math.ceil(H*scale));u.px.value.set(1/target.width,1/target.height)
  cam.updateMatrixWorld()
  let dir=roadUniforms.sunVector.value,p=u.light.value
  let facing=cam.getWorldDirection(new T.Vector3).dot(dir)
@@ -2860,6 +2999,7 @@ function develop(){
  u.warm.value=wet||lightMode===3?0:lightMode===1?1:.42
  if(facing<.01)p.set(0,0,0);p.set(.5+.5*p.x,.5+.5*p.y,u.warm.value*clamp((facing-.42)*2.1,0,1))
  u.rush.value=state==="film"?0:clamp((speed-16)/40,0,1)
+ renderer.shadowMap.autoUpdate=true
  renderer.setRenderTarget(target);renderer.render(scene,cam);renderer.setRenderTarget(null);renderer.render(stage,ortho)
 }
 
@@ -3113,7 +3253,7 @@ for(let b of bots)dot(b.x,b.y,10,b.c);dot(x,y,14,white);ctx.restore()}
 if(clock<.7&&sel<4){box(W/2-48,H*.35-45,96,90,ink+'ef',14);label(clock<0?Math.ceil(-clock):'JEĎ',W/2,H*.35,42,white,'center',900)}
 }
 let last=0
-function frame(t){let dt=min(.08,(t-last)/1000);last=t
+function frame(t){tuneFrame(t-last);let dt=min(.08,(t-last)/1000);last=t
 if(state=="film")replayFrame(dt);if(state=='run'){if(!map)while(dt>0&&state=='run'){let d=min(dt,1/180);step(d);dt-=d}render();recordFrame()}
 if(volume){soundFX();volume.gain.value=state=='run'&&!map&&!mute?.045:0;}
 requestAnimationFrame(frame)}
