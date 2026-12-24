@@ -379,12 +379,15 @@ for(let i=0;i<4;i++){
  wheel.film=waterFilm;wheel.terrain=ground.name;wheel.mu=mu
  let contact=elev(wx,wz)-centerHeight-pitchRoad*x-bank*y+uneven-flat*.105-bent*.038+sin(wheel.spin)*flat*.021
  if(fault?.gone)contact-=.136;let previous=wheel.offset
- wheel.offset+=clamp(contact-previous,-dt*2.35,dt*2.35)
+ // Damped unsprung response, implicit integration of the wheel spring.
+ let rate=73,loss=2*.76*rate
+ wheel.travelSpeed=clamp(((wheel.travelSpeed||0)+dt*rate*rate*(contact-previous))/(1+loss*dt+dt*dt*rate*rate),-3.1,3.1)
+ wheel.offset+=wheel.travelSpeed*dt
  let compression=clamp(wheel.offset-h.bounce-h.roll*y-h.pitch*x,-.145,.128)
  wheel.compression=compression;legPitch+=(fw?1:-1)*wheel.offset*.185;legRoll+=s*wheel.offset*.284
  let velocity=(wheel.offset-previous)/dt
- let stroke=velocity-h.bv
- let damping=(stroke>0?.019:.029)*stroke/(1+.24*abs(stroke))
+ let stroke=velocity-h.bv-h.rd*y-h.pd*x
+ let damping=(stroke>0?.025:.037)*stroke/(1+.31*abs(stroke))
  let stopForce=fadeBand((compression-.075)/.061)*.092-fadeBand((-compression-.095)/.055)*.061
  let undulation=clamp((wheel.offset-roughMean)*1.32+damping,-.125,.115)
  let rest=(fw?front:1-front)*.5
@@ -454,7 +457,7 @@ h.thrust=Fx;h.crossforce=Fy
 
 
 h.locked=brakePulse>0;h.loose=edgeWheels;h.roadRoll=legRoll;h.roadPitch=legPitch
-h.bv+=dt*(176*(rough-h.bounce+.048*(1-h.pressure))-15.8*h.bv)
+h.bv+=dt*(176*(rough-h.bounce+.048*(1-h.pressure))-(h.bv>0?14.8:17.4)*h.bv)
 h.bounce=clamp(h.bounce+dt*h.bv,-.105,.105)
 let drag=.008+U*.00059
 Fx-=drag*v+9.81*pitchRoad*normal;if(h.active)Fx-=9.81*sin(h.pitch)
@@ -1510,7 +1513,7 @@ function oakKit(species){
  leafMat.onBeforeCompile=sh=>{
   sh.uniforms.breeze=sky.material.uniforms.time
   sh.vertexShader='uniform float breeze; varying vec3 eyeLeaf;\n'+sh.vertexShader.replace('#include <beginnormal_vertex>','vec3 objectNormal=normalize(vec3(position.x*.69,.49+uv.y,position.z*.69));').replace('#include <begin_vertex>','#include <begin_vertex>\ntransformed.x+=uv.y*.026*sin(breeze*1.65+position.z+instanceMatrix[3].x);').replace('#include <project_vertex>','#include <project_vertex>\neyeLeaf=mvPosition.xyz;')
-  sh.fragmentShader='varying vec3 eyeLeaf;\n'+sh.fragmentShader.replace('#include <normal_fragment_begin>','#include <normal_fragment_begin>\nnormal*=faceDirection;').replace('#include <alphatest_fragment>','#include <alphatest_fragment>\nif(abs(dot(normalize(cross(dFdx(eyeLeaf),dFdy(eyeLeaf))),normalize(eyeLeaf)))<.125)discard;if(-eyeLeaf.z<8.&&length(eyeLeaf.xy)<2.3)discard;').replace('#include <opaque_fragment>','outgoingLight*=.67+.94*vMapUv.y;\n#include <opaque_fragment>')
+  sh.fragmentShader='varying vec3 eyeLeaf;\n'+sh.fragmentShader.replace('#include <normal_fragment_begin>','#include <normal_fragment_begin>\nnormal*=faceDirection;').replace('#include <alphatest_fragment>','#include <alphatest_fragment>\nif(abs(dot(normalize(cross(dFdx(eyeLeaf),dFdy(eyeLeaf))),normalize(eyeLeaf)))<.125)discard;if(diffuseColor.a<.39+.62*smoothstep(49.,61.,length(eyeLeaf)))discard;if(-eyeLeaf.z<8.&&length(eyeLeaf.xy)<2.3)discard;').replace('#include <opaque_fragment>','outgoingLight*=.56+.86*vMapUv.y+.16*smoothstep(.18,.49,abs(vMapUv.x-.5));\n#include <opaque_fragment>')
  }
  let wood=mat(0xffffff);wood.vertexColors=true
  let master=new T.Group,twigs=batch(master,wood),fol=batch(master,leafMat)
@@ -1592,12 +1595,13 @@ function oakKit(species){
  twigs.end();fol.end()
  return master.children
 }
+function firAt(x,z){return sin(x*.194+z*.083)+.67*cos(z*.288-x*.06)+.51*sin(x*27+z)>.93}
 function sprout(parent,list,town=false){
  if(!list.length)return
  if(!treeKit)treeKit=[0,1,2,3].map(oakKit)
  let all=list
  for(let species=0;species<4;species++){
- list=all.filter(p=>(town?0:sin(p.x*.194+p.z*.083)+.67*cos(p.z*.288-p.x*.06)+.51*sin(p.x*27+p.z)> .93?3:Math.floor(1.499+1.499*sin(p.x*19.42+p.z*31.92)))===species)
+ list=all.filter(p=>(town?0:firAt(p.x,p.z)?3:Math.floor(1.499+1.499*sin(p.x*19.42+p.z*31.92)))===species)
  if(!list.length)continue
  for(let ref of treeKit[species]){
  let o=new T.InstancedMesh(ref.geometry,ref.material,list.length);o.castShadow=o.receiveShadow=true
@@ -1675,9 +1679,14 @@ function greens(){
 for(let img of [localPhoto,worldPhoto]){let c=document.createElement('canvas');c.width=c.height=img.width;let g=c.getContext('2d');g.drawImage(img,0,0);photos.push(g.getImageData(0,0,c.width,c.height).data)}
 leaves=new T.MeshLambertMaterial({side:T.DoubleSide,alphaTest:.47,vertexColors:true})
 leaves.onBeforeCompile=sh=>{
+sh.vertexShader=sh.vertexShader.replace('#include <uv_vertex>','#include <uv_vertex>\nvMapUv.x=uv.x<0.? .501-.498*uv.x:.001+.498*uv.x;')
 sh.vertexShader=sh.vertexShader.replace('#include <beginnormal_vertex>','vec3 objectNormal=normalize(vec3(.33*sin(position.x),.61+uv.y,.34*cos(position.z)));');sh.fragmentShader=sh.fragmentShader.replace('#include <normal_fragment_begin>','#include <normal_fragment_begin>\nnormal*=faceDirection;').replace('#include <opaque_fragment>','outgoingLight*=.69+.87*vMapUv.y;\n#include <opaque_fragment>');sh.vertexShader='varying vec3 branchView;\n'+sh.vertexShader.replace('#include <project_vertex>','#include <project_vertex>\nbranchView=mvPosition.xyz;')
-sh.fragmentShader='varying vec3 branchView;\n'+sh.fragmentShader.replace('#include <alphatest_fragment>','#include <alphatest_fragment>\nif(length(branchView)<54.)discard;float proximity=length(branchView.xy);if(-branchView.z<9.5 && proximity<2.8 && (proximity<2.15||fract(dot(gl_FragCoord.xy,vec2(.127,.371)))>(proximity-2.15)/.65))discard;')}
-leaves.map=texture(512,512,g=>{
+sh.fragmentShader='varying vec3 branchView;\n'+sh.fragmentShader.replace('#include <alphatest_fragment>','#include <alphatest_fragment>\nfloat gap=length(branchView);if(gap<42.||diffuseColor.a<1.01-.55*smoothstep(42.,54.,gap))discard;float proximity=length(branchView.xy);if(-branchView.z<9.5 && proximity<2.8 && (proximity<2.15||fract(dot(gl_FragCoord.xy,vec2(.127,.371)))>(proximity-2.15)/.65))discard;')}
+leaves.map=texture(1024,512,g=>{
+g.save();g.beginPath();g.rect(0,0,512,512);g.clip()
+let fill=g.createRadialGradient(256,228,27,256,228,185)
+fill.addColorStop(0,'#36471d');fill.addColorStop(.64,'#455427');fill.addColorStop(1,'#42581d00')
+g.fillStyle=fill;g.fillRect(0,0,512,512)
 seed=331
 let qseed=67,noise=()=>((qseed=Math.imul(qseed,1664525)+1013904223>>>0)/4294967296)
 function limb(x,y,a,l,n){
@@ -1693,6 +1702,18 @@ function limb(x,y,a,l,n){
 for(let i=0;i<10;i++){let a=-1.57+(i-4.5)*.28;limb(256,409+noise()*30,a,81+noise()*23+34*(-sin(a)),3)}
 
 
+g.restore();g.translate(768,0)
+for(let j=0;j<115;j++){
+ let t=j/115,Y=476-462*t,w=(1-t)*226
+ for(let k of [-1,1]){
+ let L=k*w*(.54+.54*noise()),drop=11+noise()*w*.36
+ g.strokeStyle='#35402a';g.lineWidth=4;g.beginPath();g.moveTo(0,Y);g.lineTo(L,Y+drop);g.stroke()
+ for(let p=0;p<29;p++){
+ let b=p/29,x=L*b,y=Y+drop*b+noise()*13,light=17+9*t+7*b+noise()*7
+ g.fillStyle='hsl('+(88+noise()*16)+',32%,'+light+'%)'
+ g.beginPath();g.ellipse(x,y,4+noise()*9,2+noise()*4,k*(noise()-.28),0,6.29);g.fill()
+ }
+ }}
 })
 leaves.map.wrapT=leaves.map.wrapS=T.ClampToEdgeWrapping;shop=mat(0xffffff);shop.map=texture(512,256,g=>{g.fillStyle='#594d41';g.fillRect(0,0,512,256)
 let gr=g.createLinearGradient(0,55,0,250);gr.addColorStop(0,'#1b2b35');gr.addColorStop(.52,'#688397');gr.addColorStop(.6,'#3b4547');gr.addColorStop(1,'#22201d');g.fillStyle=gr;g.fillRect(14,60,484,176)
@@ -2117,7 +2138,7 @@ g.fillStyle=tile;g.fillRect(x,y,8,16);g.fillStyle='#2e170e52';g.fillRect(x,y,8,1
 function batch(parent,m){
 let pos=[],colors=[],uv=[],color=new T.Color
 function tri(a,b,c,col,A=[0,0],B=[1,0],C=[1,1]){pos.push(...a,...b,...c);color.set(col);for(let i=0;i<3;i++)colors.push(color.r,color.g,color.b);uv.push(...A,...B,...C)}
-function quad(a,b,c,d,col,w=1,h=1){tri(a,b,c,col,[0,0],[w,0],[w,h]);tri(a,c,d,col,[0,0],[w,h],[0,h])}
+function quad(a,b,c,d,col,w=1,h=1){let l=w<0?-.001:0;tri(a,b,c,col,[l,0],[w,0],[w,h]);tri(a,c,d,col,[l,0],[w,h],[l,h])}
 function end(){if(!pos.length)return;let g=new T.BufferGeometry
 for(let [k,a,s]of [['position',pos,3],['color',colors,3],['uv',uv,2]])g.setAttribute(k,new T.Float32BufferAttribute(a,s))
 g.computeVertexNormals();let obj=mesh(g,m,parent);obj.castShadow=obj.receiveShadow=true}
@@ -2212,6 +2233,14 @@ if(square(x,z)||!green(x,z)||rs.some(o=>project(x,z,...o.p)[0]<o.w+1.85)||houses
 if(!houses.length&&k>9&&!items.some(o=>o.k=='forest'||o.k=='wood'))break
 parent.userData.poles.push({x,z,r:.19,radius:r,height:3.72,key:'tree'+x+','+z})
 ring(x,y-.3,z,.21,4,.13,0x584938,5)
+if(firAt(x,z)){
+ let ht=10.8*(.64+r*.114+.105*sin(x*92+z*13))
+ for(let a of [k,k+1.57]){
+ let U=cos(a)*r*.9,V=sin(a)*r*.9
+ let bottom=y+.64,top=y+ht
+ trees.quad([x-U,bottom,z-V],[x+U,bottom,z+V],[x+U,top,z+V],[x-U,top,z-V],0xd0dfdb,-1)
+ }
+ continue}
 let c=[0xffedb5,0xeaf0c5,0xacc2ac,0xffcf8d,0xc5c3a1][k%5];for(let a of [0,1.05,2.1]){
 let u=cos(a+k)*r*.83,v=sin(a+k)*r*.83,H=y+2+(1.86+.33*sin(x*.61)+.23*cos(z))*r;trees.quad([x-u,y+1,z-v],[x+u,y+1,z+v],[x+u,H,z+v],[x-u,H,z-v],c)}
 for(let f=0;f<2;f++){let A=k+f*3.14,U=cos(A)*r,V=sin(A)*r,Y=y+1.36+r*(.26+.26*sin(x+f)),L=Y+1.35*r,X=x+.5*U,Z=z+.5*V;trees.quad([X-.69*V,Y,Z+.69*U],[X+.69*V,Y,Z-.69*U],[X+.61*V,L,Z-.61*U],[X-.61*V,L,Z+.61*U],c)}}
@@ -2716,10 +2745,10 @@ let tx=i*128+64,tz=j*128+64,stride=landLevel(x,z,tx,tz)
 let t=mesh(landMesh(tx,tz,stride),m,g);t.position.set(tx,0,tz);t.receiveShadow=true;t.layers.set(2);g.add(t);let facades=new T.Group;g.add(facades);decorate(facades,i,j);
 let ctx=m.map.image.getContext('2d');ctx.save()
 for(let pole of facades.userData.poles)if(pole.r>.15){
- let X=pole.x,Z=pole.z
- let shade=ctx.createRadialGradient(X,Z,.16,X,Z,3.44)
- shade.addColorStop(0,'#1c130ad1');shade.addColorStop(.31,'#28190977');shade.addColorStop(1,'#29230a00')
- ctx.fillStyle=shade;ctx.fillRect(X-3.5,Z-3.5,7,7)
+ let X=pole.x,Z=pole.z,R=pole.radius?min(4.5,pole.radius*1.17):2.4
+ let shade=ctx.createRadialGradient(X,Z,.13,X,Z,R)
+ shade.addColorStop(0,'#1c130ad1');shade.addColorStop(.18,'#21180788');shade.addColorStop(.51,'#14230945');shade.addColorStop(1,'#29230a00')
+ ctx.fillStyle=shade;ctx.fillRect(X-R,Z-R,2*R,2*R)
  for(let j=0;j<46;j++){
  let a=j*2.39996,r=.35+2.6*(.5+.5*sin(j*17.53+X*3+Z))
  let x=X+cos(a)*r,z=Z+sin(a)*r
@@ -2817,7 +2846,7 @@ function growing(){
    float tip=uv.y*uv.y;
    float gap=length(position.xz-cameraPosition.xz);
    transformed.x+=tip*(.048*sin(clockGrass*2.7+position.z*1.6)+.072*sin(clockGrass*1.4+position.x*.71));
-   transformed.y-=tip*1.7*smoothstep(29.,53.,gap);
+   transformed.y-=tip*2.7*smoothstep(24.,38.,gap);
    transformed.y-=tip*.51*rutAt(position.xz);transformed.y-=tip*.54*(1.-smoothstep(.65,1.63,length(position.xz-carTrack.xz)));
   `)
   sh.fragmentShader=sh.fragmentShader.replace('#include <normal_fragment_begin>','#include <normal_fragment_begin>\nnormal*=faceDirection;').replace('#include <opaque_fragment>',`outgoingLight*=.45+.89*smoothstep(0.,.61,vMapUv.y);
@@ -2833,7 +2862,7 @@ function growTuft(data,x,y,z,w,h,t,type,shade){
  p.push(...A,...B,...C,...A,...C,...D)
  let a=.25*type+.003,b=a+.244
  u.push(a,0,b,0,b,1,a,0,b,1,a,1)
- for(let i=0;i<6;i++)c.push(shade,shade,shade)
+ let warm=.06*sin(.96*x+.77*z)+.045*cos(1.47*z);for(let i=0;i<6;i++)c.push(shade*(1+warm),shade*(1-warm*.32),shade*(1-warm))
 }
 function plantTile(t,data){
  if(!data.p.length)return
@@ -2849,7 +2878,7 @@ function wild(x,z,a){sweepField(x,z);groveLOD(x,z);
  if(!weedMat){
  weedMat=new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide})
  weedMat.onBeforeCompile=sh=>{
- sh.vertexShader=trailShader(sh)+sh.vertexShader.replace('#include <beginnormal_vertex>','vec3 objectNormal=vec3(0.,1.,0.);').replace('#include <begin_vertex>','#include <begin_vertex>\ntransformed.y-=uv.y*.73*rutAt(position.xz);transformed.y-=uv.y*smoothstep(35.,69.,distance(cameraPosition.xz,position.xz));')
+ sh.vertexShader=trailShader(sh)+sh.vertexShader.replace('#include <beginnormal_vertex>','vec3 objectNormal=vec3(0.,1.,0.);').replace('#include <begin_vertex>','#include <begin_vertex>\ntransformed.y-=uv.y*.73*rutAt(position.xz);transformed.y-=uv.y*smoothstep(14.,21.,distance(cameraPosition.xz,position.xz));')
  sh.fragmentShader=sh.fragmentShader.replace('#include <normal_fragment_begin>','#include <normal_fragment_begin>\nnormal*=faceDirection;')
  }}
  let X=Math.floor((x+15*cos(a))/24),Z=Math.floor((z+15*sin(a))/24)
@@ -2889,10 +2918,10 @@ function wild(x,z,a){sweepField(x,z);groveLOD(x,z);
  let grove=sin(.47*u+.21*v)+.71*cos(.37*v-.27*u)
  let thicket=lush&&edge>2.34&&R()<(grove>.51?.28:.046)
  let band=sin(u*.77+v*.63)+.59*cos(v*.91-u*.27)
- let tall=clamp(.53+.17*band+.22*R(),.36,1.14)
+ let tall=clamp(.49+.14*band+.21*R()+.093*grove,.33,1.04)
  let type=thicket?3:R()<.052?2:(!lush||band>.92?1:0)
- let baseY=y-.064,w=thicket?1.42+R()*1.34:1.24+R()*.6
- let trim=.51+.49*fadeBand((edge-1.08)/1.45);h*=trim;let high=thicket?.89+R()*1.29:tall*trim*(type===2?1.3:1.09)*(.86+.31*R())
+ let baseY=y-.046,w=thicket?1.27+R()*1.64:1.35+R()*.64
+ let trim=.39+.61*fadeBand((edge-.92+.23*band)/1.74);h*=trim;let high=thicket?.89+R()*1.29:tall*trim*(type===2?1.3:1.09)*(.86+.31*R())
  let axis=R()*3.14;if(thicket)b*=.52+.19*sin(u*.66);else b*=.91+.13*grove
  if(edge>1.36&&edge<7&&band>-.75){
   let X=u+.33*cos(axis),Z=v+.33*sin(axis)
@@ -2943,25 +2972,28 @@ function develop(){
  vec2 blur=px*(distant*1.6+1.6*(1.-smoothstep(1.,3.,z)));
  vec2 flow=d*r*r*rush*.068;
  vec3 soft=vec3(0.),halo=vec3(0.);
- float ao=0.;
+ bool defocus=blur.x>.035*px.x||rush>.015;float ao=0.;
  vec2 axis=vec2(.81,.59);
  for(int i=0;i<6;i++){
  float t=(float(i)+.5)/6.;
  axis=mat2(-.737,.676,-.676,-.737)*axis;
- soft+=sampleLight(v+axis*blur*t+flow*(t-.5));
+ if(defocus)soft+=sampleLight(v+axis*blur*t+flow*(t-.5));
  vec3 b=sampleLight(v+axis*px*t*14.);
  halo+=b*smoothstep(.54,1.35,max(max(b.r,b.g),b.b));
- vec2 q=axis*px.y*vec2(px.x/px.y,1.)*clamp(230./max(z,.5),3.,48.)*(.22+.78*t);
+ if(z<105.){vec2 q=axis*px.y*vec2(px.x/px.y,1.)*clamp(230./max(z,.5),3.,48.)*(.22+.78*t);
  float a=z-depth(v+q),e=z-depth(v-q);
  float radius=.14+.74*t;
- ao+=max(0.,max(a,e))/(.09+max(0.,max(a,e)))*smoothstep(.015,.16,a+e)*(1.-smoothstep(radius,2.*radius,max(a,e)));
+ ao+=max(0.,max(a,e))/(.09+max(0.,max(a,e)))*smoothstep(.015,.16,a+e)*(1.-smoothstep(radius,2.*radius,max(a,e)));}
  }
- c=mix(c,soft/6.,.78);
+ if(defocus)c=mix(c,soft/6.,.78);
  vec3 a0=sampleLight(v-vec2(px.x,0.)),a1=sampleLight(v+vec2(px.x,0.));
  vec3 a2=sampleLight(v-vec2(0.,px.y)),a3=sampleLight(v+vec2(0.,px.y));
  vec3 weighted=(a0+a1+a2+a3)*.25;
  float contrast=length(c-weighted);
- c=mix(c,weighted,.37*smoothstep(.058,.30,contrast));
+ vec3 dx=(a0+a1)*.5,dy=(a2+a3)*.5;
+ float gx=length(a0-a1),gy=length(a2-a3);
+ vec3 along=mix(dx,dy,clamp(.5+(gx-gy)*3.,0.,1.));
+ c=mix(c,mix(weighted,along,.61),.65*smoothstep(.028,.22,contrast));
  c*=1.-min(.46,ao*.121)*(1.-smoothstep(40.,105.,z));
  vec2 delta=light.xy-v;
  float glow=light.z*exp(-2.45*length(delta*vec2(px.y/px.x,1.)));
