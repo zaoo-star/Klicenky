@@ -144,6 +144,14 @@ h1,h2,h3{font-family:"Unb","Bric",sans-serif;font-weight:700;letter-spacing:-.02
 }
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 
+nav.desk{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.desk .tab{display:inline-flex;align-items:center;gap:9px;font:700 17px Bric,system-ui;color:white;border:1px solid #ffffff40;background:#141829db;padding:11px 20px;border-radius:30px;text-decoration:none}
+.desk .tab:hover,.desk .tab:focus-visible{background:#282f46;border-color:#ffc492}
+.desk svg{color:#ff9965}
+@media(max-width:600px){nav.desk .znacka{font-size:0;gap:0}nav.desk .tab{padding:10px 16px}}
+
+.herna{--barva:#ffae71;background:linear-gradient(90deg,#0f1323f5,#0f132388),url(/gamesky/gt.jpg) center 60%/cover}
+.herna p{color:white;max-width:13em}.herna .akce{text-shadow:0 1px 5px #000}
 </style>
 </head>
 <body>
@@ -151,7 +159,7 @@ h1,h2,h3{font-family:"Unb","Bric",sans-serif;font-weight:700;letter-spacing:-.02
 <header class="uvod">
   <div class="obr" aria-hidden="true"></div>
   <div class="sirka">
-    <a class="znacka" href="/"><b>3Dz</b>3D tisk na zakázku, Bučovice</a>
+    <nav class="desk" aria-label="Hlavní navigace"><a class="znacka" href="/"><b>3Dz</b>3D tisk na zakázku, Bučovice</a><a class="tab" href="/gamesky/"><svg width="26" height="22" aria-hidden="true" viewBox="0 0 26 22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M7 4h12c3 0 4 4 5 11 1 5-3 5-5 2l-2-2H9l-2 2c-2 3-6 3-5-2C3 8 4 4 7 4Z"/><path d="M6 10h5m-2.5-2.5v5M16 11h.2M19 8.5h.2"/></svg>Gamesky</a></nav>
     <h1>Dárky se jménem z naší 3D tiskárny.</h1>
     <p>Zápich na dort, klíčenku, ozdobu nebo cedulku si navrhnete sami a hned vidíte cenu. Tiskneme v Bučovicích.</p>
   </div>
@@ -184,19 +192,9 @@ h1,h2,h3{font-family:"Unb","Bric",sans-serif;font-weight:700;letter-spacing:-.02
         <p>Máte vlastní nápad nebo dotaz? Napište nám na Messenger.</p>
         <span class="akce">Napsat na Messenger</span>
       </a>
-      <a class="volba hra" href="/bucpoly/">
-        <img class="ik" src="img/bucpoly.png" alt="">
-        <h3>Bučpoly</h3>
-        <p>Realitní hra na mobil na mapě skutečných Bučovic.</p>
-        <span class="akce">Přečíst o hře</span>
-      </a>
-      <a class="volba kreslik" href="/kreslik/">
-        <div>
-          <h3>Kreslík</h3>
-          <p>Hra pro děti: nakreslí postavičku na papír, vyfotí ji a hrají za ni. Dvanáct her, od skákání po penalty. Zdarma, bez reklam a bez registrace.</p>
-          <span class="akce">Zahrát si</span>
-        </div>
-        <div class="postavy" aria-hidden="true"><img src="img/kreslik.webp" alt="" width="620" height="300" loading="lazy"></div>
+      <a class="volba herna" href="/gamesky/">
+        <h3>Gamesky</h3><p>Bučovice GT, Bučpoly a Kreslík</p>
+        <span class="akce">Vybrat hru →</span>
       </a>
       <a class="volba titulky" href="/titulky/">
         <div>
