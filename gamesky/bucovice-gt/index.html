@@ -1513,7 +1513,7 @@ function oakKit(species){
  leafMat.onBeforeCompile=sh=>{
   sh.uniforms.breeze=sky.material.uniforms.time
   sh.vertexShader='uniform float breeze; varying vec3 eyeLeaf;\n'+sh.vertexShader.replace('#include <beginnormal_vertex>','vec3 objectNormal=normalize(vec3(position.x*.69,.49+uv.y,position.z*.69));').replace('#include <begin_vertex>','#include <begin_vertex>\ntransformed.x+=uv.y*.026*sin(breeze*1.65+position.z+instanceMatrix[3].x);').replace('#include <project_vertex>','#include <project_vertex>\neyeLeaf=mvPosition.xyz;')
-  sh.fragmentShader='varying vec3 eyeLeaf;\n'+sh.fragmentShader.replace('#include <normal_fragment_begin>','#include <normal_fragment_begin>\nnormal*=faceDirection;').replace('#include <alphatest_fragment>','#include <alphatest_fragment>\nif(abs(dot(normalize(cross(dFdx(eyeLeaf),dFdy(eyeLeaf))),normalize(eyeLeaf)))<.125)discard;if(diffuseColor.a<.39+.62*smoothstep(49.,61.,length(eyeLeaf)))discard;if(-eyeLeaf.z<8.&&length(eyeLeaf.xy)<2.3)discard;').replace('#include <opaque_fragment>','outgoingLight*=.56+.86*vMapUv.y+.16*smoothstep(.18,.49,abs(vMapUv.x-.5));\n#include <opaque_fragment>')
+  sh.fragmentShader='varying vec3 eyeLeaf;\n'+sh.fragmentShader.replace('#include <normal_fragment_begin>','#include <normal_fragment_begin>\nnormal*=faceDirection;').replace('#include <alphatest_fragment>','#include <alphatest_fragment>\nvec3 face=cross(dFdx(eyeLeaf),dFdy(eyeLeaf));float f=dot(face,eyeLeaf);float dd=dot(eyeLeaf,eyeLeaf);if(f*f<.015625*dot(face,face)*dd)discard;if(dd>2401.&&diffuseColor.a<.39+.62*smoothstep(49.,61.,sqrt(dd)))discard;if(-eyeLeaf.z<8.&&length(eyeLeaf.xy)<2.3)discard;').replace('#include <opaque_fragment>','outgoingLight*=.56+.86*vMapUv.y+.16*smoothstep(.18,.49,abs(vMapUv.x-.5));\n#include <opaque_fragment>')
  }
  let wood=mat(0xffffff);wood.vertexColors=true
  let master=new T.Group,twigs=batch(master,wood),fol=batch(master,leafMat)
@@ -1593,6 +1593,7 @@ function oakKit(species){
  stem.tri(...vs,vs[0][1]<.28?0xb7b191:0xfff0d7,...uv)}
  stem.end()
  twigs.end();fol.end()
+ for(let ref of master.children)indexCrown(ref.geometry,ref.material===leafMat)
  return master.children
 }
 function firAt(x,z){return sin(x*.194+z*.083)+.67*cos(z*.288-x*.06)+.51*sin(x*27+z)>.93}
@@ -1614,7 +1615,7 @@ function sprout(parent,list,town=false){
   m.makeRotationY(x+z*31)
   m.scale(new T.Vector3(town?.633:.994,town?1.005:1.04,town?.633:.994));m.setPosition(x,elev(x,z),z)}
  o.setMatrixAt(i,m);o.setColorAt(i,c.set(t>.76?0xffdc9f:t<-.47?0xb7d2ca:0xf2f9da))})
- parent.add(o);o.userData.oak=true
+ parent.add(o);o.userData.oak=true;o.userData.foliage=!!o.material.alphaTest
  }}}
 const landIndex=new Map()
 function terrainIndex(stride){
@@ -1635,23 +1636,71 @@ function terrainIndex(stride){
  }}
  let index=new T.Uint16BufferAttribute(a,1);landIndex.set(stride,index);return index
 }
+let viewCone,treeViewMatrix
+function beginForestFrame(){
+ viewCone??=new T.Frustum;treeViewMatrix??=new T.Matrix4;cam.updateMatrixWorld()
+ viewCone.setFromProjectionMatrix(treeViewMatrix.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse))
+ sun.updateMatrixWorld();sun.target.updateMatrixWorld();sun.shadow.updateMatrices(sun)
+}
 function thinGrove(o,x,z){
  let u=o.userData
  if(!u.saved){
   u.saved=o.instanceMatrix.array.slice();u.tints=o.instanceColor.array.slice()
   o.computeBoundingSphere()
+  u.bounds=[];u.visibleIDs=[];u.shadowIDs=[];u.order=[]
+  let m=new T.Matrix4
+  for(let i=0;i<o.count;i++){
+   let ball=o.geometry.boundingSphere.clone().applyMatrix4(m.fromArray(u.saved,16*i))
+   ball.radius+=.05;u.bounds.push(ball)
+  }
+  o.instanceMatrix.setUsage(T.DynamicDrawUsage);o.instanceColor.setUsage(T.DynamicDrawUsage)
+  o.onBeforeShadow=()=>{o.count=u.total}
+  o.onAfterShadow=()=>{o.count=u.draw}
  }
- if((x-u.lx)**2+(z-u.lz)**2<9)return
- u.lx=x;u.lz=z
- let count=0
- for(let j=0,k=0;j<u.saved.length;j+=16,k+=3){
- let dx=u.saved[j+12]-x,dz=u.saved[j+14]-z
- if(dx*dx+dz*dz>67*67)continue
- o.instanceMatrix.array.set(u.saved.subarray(j,j+16),count*16)
- o.instanceColor.array.set(u.tints.subarray(k,k+3),count*3);count++}
- o.count=count;o.instanceMatrix.needsUpdate=o.instanceColor.needsUpdate=true
+ if(!( (x-u.lx)**2+(z-u.lz)**2<9 )){u.lx=x;u.lz=z}
+ let front=u.visibleIDs,back=u.shadowIDs,shade=sun.shadow.getFrustum()
+ front.length=back.length=0
+ for(let k=0;k<u.bounds.length;k++){
+  let dx=u.saved[k*16+12]-u.lx,dz=u.saved[k*16+14]-u.lz
+  if(dx*dx+dz*dz>67*67)continue
+  let sphere=u.bounds[k]
+  if(viewCone.intersectsSphere(sphere))front.push(k)
+  else if(shade.intersectsSphere(sphere))back.push(k)
+ }
+ if(u.foliage){let eye=cam.position;front.sort((a,b)=>u.bounds[a].center.distanceToSquared(eye)-u.bounds[b].center.distanceToSquared(eye))}
+ u.draw=front.length;u.total=u.draw+back.length
+ let dirty=false
+ for(let i=0;i<u.total;i++){
+  let k=i<u.draw?front[i]:back[i-u.draw]
+  if(u.order[i]===k)continue
+  u.order[i]=k;dirty=true
+  o.instanceMatrix.array.set(u.saved.subarray(k*16,k*16+16),i*16)
+  o.instanceColor.array.set(u.tints.subarray(k*3,k*3+3),i*3)
+ }
+ o.count=u.draw
+ if(dirty){o.instanceMatrix.needsUpdate=true;o.instanceColor.needsUpdate=true}
 }
-function groveLOD(x,z){
+function indexCrown(g,foliage){
+ let a=g.attributes,n=a.position.count,keys=Object.keys(a),remap=new Map,keep=[],index=[]
+ for(let i=0;i<n;i++){
+ let key=''
+ for(let k of keys){
+ if(foliage&&k==='normal')continue
+ let attr=a[k],d=attr.itemSize
+ for(let j=0;j<d;j++)key+=attr.array[i*d+j]+','
+ }
+ if(!remap.has(key)){remap.set(key,keep.length);keep.push(i)}
+ index.push(remap.get(key))
+ }
+ for(let k of keys){
+ let attr=a[k],d=attr.itemSize,packed=new Float32Array(keep.length*d)
+ for(let j=0;j<keep.length;j++)for(let q=0;q<d;q++)packed[j*d+q]=attr.array[keep[j]*d+q]
+ g.setAttribute(k,new T.BufferAttribute(packed,d))
+ }
+ g.setIndex(index)
+}
+
+function groveLOD(x,z){beginForestFrame()
  for(let chunk of chunks.values()){
  let g=chunk.facades,dx=max(0,abs(chunk.i*128+64-x)-64),dz=max(0,abs(chunk.j*128+64-z)-64)
  let dist=dx*dx+dz*dz,near=dist<68*68
@@ -1661,8 +1710,8 @@ function groveLOD(x,z){
  for(let o of g.children){
  if(o.userData.oak){
  if(near)thinGrove(o,x,z)
- o.visible=near&&o.count>0
- }else if(o.material===leaves)o.castShadow=false
+ o.visible=near&&o.userData.total>0
+ }else if(o.material===leaves){o.castShadow=false;o.renderOrder=7}
  }
  }}
 let adaptScale=1,frameCost=0,ticks=0,shadowCounter=0
@@ -1770,7 +1819,7 @@ localPhoto.src='center.jpg';worldPhoto.src='region.jpg'
 let renderer,scene,cam,sun,sky,cars=[],chunks=new Map,view=0,arrows=[],finishLine
 function mesh(g,m,parent=scene){let a=new T.Mesh(g,m);parent.add(a);return a}
 function mat(c){return new T.MeshLambertMaterial({color:c,side:T.DoubleSide})}
-function texture(w,h,draw){let c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'));let t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.anisotropy=4;t.wrapS=t.wrapT=T.RepeatWrapping;return t}
+function texture(w,h,draw,cpu=false){let c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d',cpu?{willReadFrequently:true}:undefined));let t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.anisotropy=4;t.wrapS=t.wrapT=T.RepeatWrapping;return t}
 function block(parent,x,y,z,w,h,d,m){let a=mesh(new T.BoxGeometry(w,h,d),m.isMaterial?m:mat(m),parent);a.position.set(x,y,z);a.castShadow=a.receiveShadow=true;return a}
 function makeFronts(g){
 let r=451,random=()=>((r=Math.imul(r,1664525)+1013904223>>>0)/4294967296)
@@ -2126,7 +2175,7 @@ for(let o of rs)if(o.w>=3.8){let [a,b]=o.p,A=atan2(b[1]-a[1],b[0]-a[0]);for(let 
 for(let [u,v]of crossings)if(abs(u-x-64)<70&&abs(v-z-64)<70){let o=rs.find(o=>project(u,v,...o.p)[0]<1);if(!o)continue
 let a=project(u,v,...o.p)[2];g.save();g.translate(u,v);g.rotate(a);g.fillStyle='#e2e2d8';for(let b=-o.w+.5;b<o.w-.5;b++)g.fillRect(-1.6,b,3.2,.52);g.restore()}
 seed=1+abs(idx(i,j));for(let a=0;a<(rs.length?1850:220);a++){g.fillStyle=a%2?'#ffffff0d':'#11131816';g.fillRect(x+128*rand(),z+128*rand(),.5*rand(),.24)}
-})}
+},true)}
 let wallMat,solidMat,roofMat
 function materials(){greens();
 wallMat=mat(0xffffff);wallMat.vertexColors=true
@@ -2226,11 +2275,7 @@ for(let k=1;k<p.length;k++){let [a,d]=p[k-1],[e,g]=p[k];roof.tri([a,top,d],[e,to
 if(!shed&&f<4)ring(cx+1,top,cz,.57,3.6,.57,0x8e5842,4)
 }
 if(only){house(only);wall.end();roof.end();solid.end();return}houses.forEach(house)
-seed=abs(idx(i,j))+52
-for(let k=0;k<190;k++){
-let x=i*128+rand()*128,z=j*128+rand()*128,y=elev(x,z),r=2.1+rand()*2.5
-if(square(x,z)||!green(x,z)||rs.some(o=>project(x,z,...o.p)[0]<o.w+1.85)||houses.some(o=>x>o.x-1&&x<o.u+1&&z>o.y-1&&z<o.v+1))continue
-if(!houses.length&&k>9&&!items.some(o=>o.k=='forest'||o.k=='wood'))break
+for(let {x,z,y,r,k} of treeSites(i,j,rs,houses,items)){
 parent.userData.poles.push({x,z,r:.19,radius:r,height:3.72,key:'tree'+x+','+z})
 ring(x,y-.3,z,.21,4,.13,0x584938,5)
 if(firAt(x,z)){
@@ -2730,21 +2775,17 @@ townDetails();lotBuild();lighting();nightSetup()
 finishLine=new T.Group;scene.add(finishLine)
 for(let s of [-1,1])block(finishLine,s*5,2.7,0,.22,6,.22,ink)
 block(finishLine,0,5.25,0,10.5,1.2,.15,new T.MeshBasicMaterial({map:texture(512,64,g=>{for(let a=0;a<32;a++)for(let b=0;b<4;b++){g.fillStyle=(a+b)%2?'black':'white';g.fillRect(a*16,b*16,16,16)}})}))}
-function stream(x,z,a){
-let I=tile(x+55*cos(a)),J=tile(z+55*sin(a))
-for(let [id,o] of chunks)if(abs(o.i-I)>3||abs(o.j-J)>3){scene.remove(o.g);o.g.traverse(t=>{if(t.userData.oak){t.dispose();return}if(t.geometry)t.geometry.dispose();if(t.material&&![wallMat,solidMat,roofMat,leaves,shop].includes(t.material)){t.material.map?.dispose();t.material.dispose()}});chunks.delete(id)}
-let waiting=[]
-for(let i=I-2;i<=I+2;i++)for(let j=J-2;j<=J+2;j++){
-let id=idx(i,j);if(chunks.has(id))continue
-let dx=i*128+64-x,dz=j*128+64-z
-waiting.push([hypot(dx,dz)-.45*(dx*cos(a)+dz*sin(a)),i,j])}
-waiting.sort((a,b)=>a[0]-b[0])
-for(let [rank,i,j]of waiting.slice(0,chunks.has(idx(tile(x),tile(z)))?1:6)){
-let g=new T.Group;scene.add(g);let m=mat(0xffffff);m.map=pave(i,j);m.map.anisotropy=min(8,renderer.capabilities.getMaxAnisotropy());m.onBeforeCompile=roadShader
-let tx=i*128+64,tz=j*128+64,stride=landLevel(x,z,tx,tz)
-let t=mesh(landMesh(tx,tz,stride),m,g);t.position.set(tx,0,tz);t.receiveShadow=true;t.layers.set(2);g.add(t);let facades=new T.Group;g.add(facades);decorate(facades,i,j);
-let ctx=m.map.image.getContext('2d');ctx.save()
-for(let pole of facades.userData.poles)if(pole.r>.15){
+function* treeSites(i,j,rs,houses,items){
+seed=abs(idx(i,j))+52
+for(let k=0;k<190;k++){
+let x=i*128+rand()*128,z=j*128+rand()*128,y=elev(x,z),r=2.1+rand()*2.5
+if(square(x,z)||!green(x,z)||rs.some(o=>project(x,z,...o.p)[0]<o.w+1.85)||houses.some(o=>x>o.x-1&&x<o.u+1&&z>o.y-1&&z<o.v+1))continue
+if(!houses.length&&k>9&&!items.some(o=>o.k=='forest'||o.k=='wood'))break
+yield {x,z,y,r,k}
+}}
+function finishMap(map,trees){
+let ctx=map.image.getContext('2d');ctx.save()
+for(let pole of trees)if(pole.r>.15){
  let X=pole.x,Z=pole.z,R=pole.radius?min(4.5,pole.radius*1.17):2.4
  let shade=ctx.createRadialGradient(X,Z,.13,X,Z,R)
  shade.addColorStop(0,'#1c130ad1');shade.addColorStop(.18,'#21180788');shade.addColorStop(.51,'#14230945');shade.addColorStop(1,'#29230a00')
@@ -2755,7 +2796,94 @@ for(let pole of facades.userData.poles)if(pole.r>.15){
  if(laneEdge(x,z)<.06)continue
  ctx.fillStyle=['#8c5c2c96','#aa843b8c','#38381ca6','#bc975682'][j%4]
  ctx.beginPath();ctx.ellipse(x,z,.09+.041*sin(j),.053,a,0,6.284);ctx.fill()}}
-ctx.restore();chunks.set(idx(i,j),{i,j,g,facades,land:t,stride})}}
+ctx.restore();
+ let canvas=map.image,w=canvas.width,bytes=ctx.getImageData(0,0,w,w).data
+ let rgba=new Uint32Array(bytes.buffer),row=new Uint32Array(w)
+ for(let lo=0,hi=w*w-w;lo<hi;lo+=w,hi-=w){
+ row.set(rgba.subarray(lo,lo+w));rgba.copyWithin(lo,hi,hi+w);rgba.set(row,hi)
+ }
+canvas.width=1;return bytes.buffer}
+const prepared=new Map,pendingTiles=new Set
+let painter,paintStatus=0,paintHits=0
+async function startPainter(){
+ paintStatus=1
+ function stop(){painter?.terminate();paintStatus=-1;pendingTiles.clear();prepared.clear()}
+ try{
+ if(!window.Worker||!window.OffscreenCanvas||!window.createImageBitmap)return stop()
+ const body=[`
+ const {abs,sin,cos,min,max,sqrt,atan2,hypot}=Math
+ const clamp=(x,a,b)=>max(a,min(b,x)),idx=(i,j)=>i*10000+j,tile=x=>Math.floor(x/128),get=(i,j)=>grid.get(idx(i,j))||[]
+ let grid,laneCells=new Map,localPhoto,worldPhoto,crossings,seed=1
+ function texture(w,h,draw){let image=new OffscreenCanvas(w,h);draw(image.getContext('2d',{willReadFrequently:true}));return {image}}
+ `,pave,rand,project,laneCell,laneEdge,finishMap,`
+ onmessage=({data})=>{
+ if(data.local){localPhoto=data.local;worldPhoto=data.world;crossings=data.crossings;return}
+ let {i,j,items,trees}=data;grid=new Map(items);laneCells.clear()
+ let map=pave(i,j),buffer=finishMap(map,trees)
+ postMessage({id:idx(i,j),buffer,seed},[buffer])
+ }`].join('\n')
+ let url=URL.createObjectURL(new Blob([body],{type:'text/javascript'}))
+ try{painter=new Worker(url)}finally{URL.revokeObjectURL(url)}
+ painter.onerror=stop
+ painter.onmessage=({data})=>{
+ pendingTiles.delete(data.id);data.buffer.seedValue=data.seed
+ if(!chunks.has(data.id))prepared.set(data.id,data.buffer)
+ while(prepared.size>6)prepared.delete(prepared.keys().next().value)
+ }
+ let [local,world]=await Promise.all([createImageBitmap(localPhoto),createImageBitmap(worldPhoto)])
+ if(paintStatus<0){local.close();world.close();return}
+ painter.postMessage({local,world,crossings},[local,world]);paintStatus=2
+ }catch{stop()}
+}
+function predictMap(x,z,a,I,J){
+ if(!paintStatus){startPainter();return}
+ if(paintStatus!==2||pendingTiles.size>=2)return
+ let dx=cos(a),dz=sin(a),i=tile(x+145*dx),j=tile(z+145*dz)
+ if(i===I&&j===J)return
+ let next=[],wanted=new Set
+ for(let u=i-2;u<=i+2;u++)for(let v=j-2;v<=j+2;v++){
+ let id=idx(u,v)
+ if(abs(u-I)<=2&&abs(v-J)<=2||chunks.has(id))continue
+ if(!get(u,v).some(o=>o.w))continue
+ wanted.add(id)
+ if(!pendingTiles.has(id)&&!prepared.has(id))next.push([hypot(u*128+64-x,v*128+64-z),u,v])
+ }
+ if(!next.length||[...prepared.keys()].filter(k=>wanted.has(k)).length>=6)return
+ let [,u,v]=next.sort((a,b)=>a[0]-b[0])[0],items=[]
+ for(let p=u-1;p<=u+1;p++)for(let q=v-1;q<=v+1;q++){
+ let list=get(p,q).filter(o=>o.w||o.k==='house'||o.k==='forest'||o.k==='wood')
+ items.push([idx(p,q),list.map(o=>({w:o.w,k:o.k,p:o.w?o.p:null}))])
+ }
+ let saved=seed,trees=[]
+ try{
+ let objects=get(u,v),rs=objects.filter(o=>o.w),houses=objects.filter(o=>o.k==='house')
+ for(let {x,z,r} of treeSites(u,v,rs,houses,objects))trees.push({x,z,r:.19,radius:r})
+ }finally{seed=saved}
+ pendingTiles.add(idx(u,v));painter.postMessage({i:u,j:v,items,trees})
+}
+
+
+function stream(x,z,a){
+let I=tile(x+55*cos(a)),J=tile(z+55*sin(a));predictMap(x,z,a,I,J)
+for(let [id,o] of chunks)if(abs(o.i-I)>3||abs(o.j-J)>3){scene.remove(o.g);o.g.traverse(t=>{if(t.userData.oak){t.dispose();return}if(t.geometry)t.geometry.dispose();if(t.material&&![wallMat,solidMat,roofMat,leaves,shop].includes(t.material)){t.material.map?.dispose();t.material.dispose()}});chunks.delete(id)}
+let waiting=[]
+for(let i=I-2;i<=I+2;i++)for(let j=J-2;j<=J+2;j++){
+let id=idx(i,j);if(chunks.has(id))continue
+let dx=i*128+64-x,dz=j*128+64-z
+waiting.push([hypot(dx,dz)-.45*(dx*cos(a)+dz*sin(a)),i,j])}
+waiting.sort((a,b)=>a[0]-b[0])
+for(let [rank,i,j]of waiting.slice(0,chunks.has(idx(tile(x),tile(z)))?1:6)){
+let g=new T.Group;scene.add(g);let m=mat(0xffffff);let ready=prepared.get(idx(i,j));m.map=ready?{colorSpace:T.SRGBColorSpace}:pave(i,j);if(ready)seed=ready.seedValue;m.map.anisotropy=min(8,renderer.capabilities.getMaxAnisotropy());m.onBeforeCompile=roadShader
+let tx=i*128+64,tz=j*128+64,stride=landLevel(x,z,tx,tz)
+let t=mesh(landMesh(tx,tz,stride),m,g);t.renderOrder=10;t.position.set(tx,0,tz);t.receiveShadow=true;t.layers.set(2);g.add(t);let facades=new T.Group;g.add(facades);decorate(facades,i,j);
+let pixels=ready||finishMap(m.map,facades.userData.poles),w=Math.sqrt(pixels.byteLength/4)
+ if(ready){paintHits++;prepared.delete(idx(i,j))}
+ let tex=new T.DataTexture(new Uint8Array(pixels),w,w)
+ tex.colorSpace=m.map.colorSpace;tex.wrapS=tex.wrapT=T.RepeatWrapping
+ tex.anisotropy=m.map.anisotropy;tex.generateMipmaps=true
+ tex.minFilter=T.LinearMipmapLinearFilter;tex.magFilter=T.LinearFilter;tex.needsUpdate=true
+ m.map=tex
+ renderer.initTexture(tex);chunks.set(idx(i,j),{i,j,g,facades,land:t,stride})}}
 function position(obj,p,lift=0){
 let {x,y:z,a}=p,dx=cos(a),dz=sin(a)
 obj.position.set(x,elev(x,z)+lift,z)
@@ -2859,16 +2987,18 @@ function growTuft(data,x,y,z,w,h,t,type,shade){
  let dx=cos(t)*w*.5,dz=sin(t)*w*.5
  let tilt=(elev(x+dx,z+dz)-elev(x-dx,z-dz))*.5
  let A=[x-dx,y-tilt,z-dz],B=[x+dx,y+tilt,z+dz],C=[x+dx+dz*.21,y+h+tilt,z+dz-dx*.21],D=[x-dx+dz*.21,y+h-tilt,z-dz-dx*.21]
- p.push(...A,...B,...C,...A,...C,...D)
+ p.push(...A,...B,...C,...D)
  let a=.25*type+.003,b=a+.244
- u.push(a,0,b,0,b,1,a,0,b,1,a,1)
- let warm=.06*sin(.96*x+.77*z)+.045*cos(1.47*z);for(let i=0;i<6;i++)c.push(shade*(1+warm),shade*(1-warm*.32),shade*(1-warm))
+ u.push(a,0,b,0,b,1,a,1)
+ let warm=.06*sin(.96*x+.77*z)+.045*cos(1.47*z);for(let i=0;i<4;i++)c.push(shade*(1+warm),shade*(1-warm*.32),shade*(1-warm))
 }
 function plantTile(t,data){
  if(!data.p.length)return
  let g=new T.BufferGeometry
  for(let [k,d,n]of [['position',data.p,3],['color',data.c,3],['uv',data.u,2]])g.setAttribute(k,new T.Float32BufferAttribute(d,n))
- g.computeVertexNormals()
+ let count=data.p.length/3,ix=count<65536?new Uint16Array(count*1.5):new Uint32Array(count*1.5)
+ for(let i=0,j=0;i<count;i+=4){ix[j++]=i;ix[j++]=i+1;ix[j++]=i+2;ix[j++]=i;ix[j++]=i+2;ix[j++]=i+3}
+ g.setIndex(new T.BufferAttribute(ix,1))
  let obj=t.plants=mesh(g,growing());obj.receiveShadow=true;obj.layers.set(2)
 }
 
@@ -2889,7 +3019,7 @@ function wild(x,z,a){sweepField(x,z);groveLOD(x,z);
  let dx=i*24+12-x,dz=j*24+12-z
  if(dx*dx+dz*dz>62*62)continue;todo.push([hypot(dx,dz)-.37*(dx*cos(a)+dz*sin(a)),key,i,j])}
  todo.sort((a,b)=>a[0]-b[0])
- for(let [d,key,i,j] of todo.slice(0,vergeTiles.size?3:12)){
+ for(let [d,key,i,j] of todo.slice(0,vergeTiles.size&&todo[0]?.[0]>28?1:vergeTiles.size?3:12)){
  let patch={p:[],u:[],c:[]};let tileData={i,j};vergeTiles.set(key,tileData)
  let s=Math.imul(i,941923)^Math.imul(j,91313)^51,R=()=>((s=Math.imul(s,1664525)+1013904223>>>0)/4294967296)
  let pos=[],col=[],uv=[],roads=[],walls=[]
@@ -2944,7 +3074,7 @@ if(R()<.143&&edge<3.6){
  plantTile(tileData,patch);if(!pos.length)continue
  let geo=new T.BufferGeometry
  for(let [name,arr,size] of [['position',pos,3],['color',col,3],['uv',uv,2]])geo.setAttribute(name,new T.Float32BufferAttribute(arr,size))
- geo.computeVertexNormals();tileData.obj=mesh(geo,weedMat);tileData.obj.receiveShadow=true;tileData.obj.layers.set(2)
+ tileData.obj=mesh(geo,weedMat);tileData.obj.receiveShadow=true;tileData.obj.layers.set(2)
  }
 }
 
@@ -3037,7 +3167,7 @@ function develop(){
 
 function three(){
 if(!renderer)init()
-farGround.visible=true;lot.visible=arena;orbit+=wrap((keys.b?PI:look)-orbit)*.22;let {x,y:z}=me,a=angle+orbit,dx=cos(a),dz=sin(a),h=elev(x,z)
+sky.renderOrder=799;farGround.renderOrder=800;farGround.visible=true;lot.visible=arena;orbit+=wrap((keys.b?PI:look)-orbit)*.22;let {x,y:z}=me,a=angle+orbit,dx=cos(a),dz=sin(a),h=elev(x,z)
 if(cam.aspect!=W/H||renderer.domElement.clientWidth!=W||renderer.domElement.clientHeight!=H){renderer.setSize(W,H);cam.aspect=W/H}
 hills(x,z);stream(x,z,a)
 destructionFrame();rubbleFrame();refreshRails();mist();carsFrame();drawDrivers()
