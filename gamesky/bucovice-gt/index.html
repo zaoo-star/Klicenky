@@ -979,8 +979,8 @@ function axleDrag(h,s,tune,fw,i){
 function tires(dt,m,h,items,D,cobble,gas,brake,hand){
 let v=m.v,q=m.side,U=abs(v),C=cos(m.a),S=sin(m.a),yaw=h.yaw,delta=m.steer
 if(!brake)h.holdBrake=false
-if(brake&&(v>.12||abs(q)>.28||gas))h.holdBrake=true
-let reverse=brake&&!h.holdBrake&&!gas&&v<.35,stopping=brake&&!reverse||gas&&v<-.28
+if(brake&&(v>.12||gas||(!h.reverseDrive&&v>=-.12&&abs(q)>.28)))h.holdBrake=true;h.reverseDrive=brake&&!h.holdBrake&&!gas&&v<.35
+let reverse=h.reverseDrive,stopping=brake&&!reverse||gas&&v<-.28
 h.tracks=0;h.scrub=0
 let roughMean=h.roughMean||0,legRoll=0,legPitch=0
 let spec=chassisSpec(),mod=duty?[0,0,0]:setups[activeCar],tune=garageCars[activeCar],groundSpeed=hypot(v,q),gear=h.gear,ratios=tune.ratios??=[525,348,257,205,169,143].map(n=>n*(53/tune.top))
