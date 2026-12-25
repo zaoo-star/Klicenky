@@ -930,14 +930,14 @@ h.gear=gear
 let rpm=clamp((.16*U+.84*(h.axleSpeed??U))*(reverse?585:ratios[gear])+(gas?385:0),880,7240)
 h.rpm+=(rpm-h.rpm)*(1-Math.exp(-dt*13))
 let torque=[7.35,6.12,4.78,3.98,3.23,2.77][gear]*(.83+.17*sin(PI*clamp((rpm-1000)/6250,0,1)))
-h.pedal=clamp((h.pedal||0)+(stopping?(spec.iz>3?6.6:10.4):-14)*dt,0,1)
-h.throttle=clamp((h.throttle||0)+(gas&&!stopping?6.8:-10)*dt,0,1)
+h.pedal=clamp((h.pedal||0)+(stopping?(spec.iz>3?11:18):-18)*dt,0,1)
+h.throttle=stopping||reverse?0:clamp((h.throttle||0)+(gas?6.8:-10)*dt,0,1)
 let request=stopping?0:reverse?(U<9?-4.1:0):torque*tune.power*(1+mod[0]*.12)*(1+mod[1]*.135*fadeBand((rpm-2250)/2500))*(hauled?.61:1)*h.throttle*(h.shift>0?.14:1)*clamp((7300-rpm)/480,0,1)
 let stiffness=[1,.79,1.26][mod[2]],loadCG=spec.height*(hauled?1.09:1)
 let front=clamp(spec.front-(hauled?.064:0)-loadCG*(.55*h.ax+.45*(h.thrust??h.ax))/(spec.base*9.81),.035,.965)
 let balance=activeCar===6?0:clamp(loadCG*h.ay/(19.62*spec.track),-.66,.66)
 h.touchDown=max(0,(h.touchDown||0)-dt*7)
-let Fx=0,Fy=0,moment=0,rough=0,edgeWheels=0,slipF=0,slipR=0,lateral=0,brakePulse=0
+let extraX=0,extraY=0,extraYaw=0,Fx=0,Fy=0,moment=0,rough=0,edgeWheels=0,slipF=0,slipR=0,lateral=0,brakePulse=0
 let centerHeight=elev(m.x,m.y)
 let pitchRoad=(elev(m.x+C*spec.nose,m.y+S*spec.nose)-elev(m.x+C*spec.tail,m.y+S*spec.tail))/spec.base
 let bank=(elev(m.x-S,m.y+C)-elev(m.x+S,m.y-C))*.5
@@ -1040,12 +1040,19 @@ for(let i=0;i<4;i++){
  }
  let ax=longitudinal*cos(a)-corner*sin(a),ay=corner*cos(a)+longitudinal*sin(a)
  Fx+=ax;Fy+=ay;moment+=x*ay-y*ax
+ if(stopping&&!fault?.gone&&longitudinal*u<0&&vertical>0){
+ // Extra deceleration acts along the wheel. No steering or slip feedback.
+ let gain=(spec.iz>3?.47:.66)*pedal*(1-.38*ground.loose)*fadeBand(abs(u)/1.8)
+ let force=longitudinal*gain
+ let ex=force*cos(a),ey=force*sin(a)
+ extraX+=ex;extraY+=ey;extraYaw+=x*ey-y*ex
+ }
  if(fw)slipF=max(slipF,abs(slip));else slipR=max(slipR,abs(slip))
  wheel.spin+=dt*rim/wheel.radius
 }
 h.roughMean=rough
 h.axleSpeed=h.wheels.reduce((v,w,i)=>v+abs(w.rim)*(activeCar?(i%2?1-tune.front:tune.front)*.5:.25),0)
-h.thrust=Fx;h.crossforce=Fy
+h.thrust=Fx;h.crossforce=Fy;Fx+=extraX;Fy+=extraY;moment+=extraYaw
 
 
 h.locked=brakePulse>0;h.loose=edgeWheels;h.roadRoll=legRoll;h.roadPitch=legPitch
@@ -1350,7 +1357,7 @@ h.yaw=clamp(h.yaw,-2.9,2.9)
 if(U<.05&&abs(q)<.05)h.yaw*=Math.exp(-dt*12)
 let turn=h.yaw*dt,V=v+ax*dt,Q=q+ay*dt
 m.v=V*cos(turn)+Q*sin(turn);let cap=garageCars[activeCar].top*(duty?1:1+.04*setups[activeCar][0]+.03*setups[activeCar][1])*(hauled?.48:1);if(m.v>cap)m.v-=min(m.v-cap,dt*(1.3+.38*(m.v-cap)));if(m.v< -18)m.v+=min(-18-m.v,dt*3);m.side=Q*cos(turn)-V*sin(turn)
-if(U<.16&&(!gas||brake)&&!reverse&&(abs(h.grade)<.018||hand||brake)&&abs(q)<.15){
+if(!reverse&&((brake||hand)&&U<.4&&abs(q)<.33&&(!gas||brake)||U<.16&&!gas&&abs(h.grade)<.018&&abs(q)<.15)){
  m.v=m.side=0;h.yaw=0;for(let w of h.wheels)w.rim=0}
 if(reverse&&v< -9)m.v+=min(max(0,-9-m.v),dt*2)
 h.ax+=dt*13*(h.thrust-h.ax);h.ay+=dt*13*(h.crossforce-h.ay)
