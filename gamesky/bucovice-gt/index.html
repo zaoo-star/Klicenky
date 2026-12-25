@@ -76,6 +76,19 @@
 .flying #touch #altKeys{display:flex;position:absolute;right:0;bottom:calc(var(--ph) + 7px);height:48px;width:var(--width);pointer-events:auto;gap:6px}
 #touch #altKeys button{flex:1;background:#17303cee;color:#8cffdc;border:1px solid #78ffe592;border-radius:12px;padding:0;font-size:12px}
 #touch #altKeys button.held{background:#ff7144;color:#fff}
+
+#serviceBar:not([hidden]){display:flex;position:absolute;top:66px;right:15px;gap:7px}
+#serviceBar button{display:flex;align-items:center;justify-content:center;gap:7px;background:#10222bea;color:#fff;height:42px;padding:0 12px;border-radius:8px;font-size:13px;font-weight:700;white-space:nowrap;box-shadow:inset 0 0 0 1px #ffffff20}
+#serviceBar svg{width:18px;height:18px;color:#75efcf;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#serviceBar #backRoad svg{color:#ffa370}
+#serviceBar button:active{background:#356070}
+#serviceBar button:focus-visible{outline:2px solid #fff}
+.mobile #serviceBar{top:calc(max(8px,env(safe-area-inset-top)) + 49px);right:max(9px,env(safe-area-inset-right))}
+.mobile #serviceBar button{height:44px}
+.mobile #fixCar{width:106px}
+.mobile #backRoad{width:162px}
+#play.flying #fixCar{display:none}
+@media(max-width:620px){.mobile #serviceBar button{width:auto;padding:0 9px;gap:5px;font-size:12px}}
 #appbar{display:flex;justify-content:space-between;align-items:center}#appbar a{align-self:center!important}#installGame{color:#ffad86;padding:8px 12px;background:#213b47;border-radius:6px;font-size:13px;font-weight:bold}#howInstall{max-width:min(360px,92vw);max-height:92dvh;background:#10222b;color:white;border:0;border-radius:14px;padding:20px;touch-action:pan-y}#howInstall::backdrop{background:#07141edd}#howInstall img{width:50px;border-radius:11px;vertical-align:middle;margin-right:12px}#howInstall p{margin:14px auto;line-height:1.45}#howInstall button{padding:10px;width:100%}</style>
 <canvas id=road></canvas><canvas id=c></canvas><section id=menu><div id=appbar><a href="/gamesky/" style="color:#ff9367;font:700 13px system-ui;text-decoration:none;align-self:start">← Gamesky</a><button id=installGame hidden>＋ Na plochu</button></div>
 <div class="tag logo">Jižní Morava &nbsp; / &nbsp; GT</div>
@@ -84,7 +97,10 @@
 <div id=opts><button id=weather></button><button id=density></button></div>
 <div id=graphics></div><div id=go><button data-full aria-label="Celá obrazovka">⛶</button><button class=cta id=start>Na start &nbsp; →</button></div><p id=hint>Otoč mobil na šířku · Řiď tahem levého palce</p>
 <p id=help>WASD / šipky · Mezerník ruční brzda · Po zastavení znovu S pro couvání<br>Bez ABS · Delší stisk brzdy může zablokovat kola<br>F oprava · R návrat · C kamera · M mapa · T záznam</p></section>
-<div id=film hidden><button id=freeze>Ⅱ</button><input id=scrub type=range min=0 step=0.01 value=0 aria-label="Čas záznamu"><button id=rate>0,5×</button><button id=shot>Kamera</button><button id=exitFilm>Zpět</button></div><div id=play hidden><button id=swap>Vrtulník</button><div id=networkBadge hidden></div><button id=review title="Zpomalit posledních 7,5 s (T)">↺ Záznam</button><button id=pause>Ⅱ</button><button id=atlas style="display:none">Mapa</button><div id=rampList hidden></div><div id=touch><div id=altKeys><button id=descend>↓ Dolů</button><button id=ascend>↑ Nahoru</button></div><div id=axis><i>‹</i><b>‖</b><i>›</i></div><button id=hand>Ruční brzda</button><div id=pedals><button id=stopPedal>Brzda</button><button id=gasPedal>Plyn</button></div></div></div><dialog id=howInstall><img src="./gt-180.png" alt=""><b>Bučovice GT na ploše</b><p id=installHelp></p><form method=dialog><button class=cta>Zavřít</button></form></dialog><script>{document.getElementById('installGame').hidden=!(navigator.maxTouchPoints||matchMedia('(pointer:coarse)').matches); let installOffer
+<div id=film hidden><button id=freeze>Ⅱ</button><input id=scrub type=range min=0 step=0.01 value=0 aria-label="Čas záznamu"><button id=rate>0,5×</button><button id=shot>Kamera</button><button id=exitFilm>Zpět</button></div><div id=play hidden><div id=serviceBar role=group aria-label="Pomoc s vozidlem">
+<button id=fixCar type=button title="Opravit auto (F)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 5.7a6.3 6.3 0 0 1-7.9 8L6 21a2.3 2.3 0 0 1-3.2-3.3l7.2-7.2A6.3 6.3 0 0 1 18 2.6l-4.1 4.1 3 3z"/></svg>Opravit</button>
+<button id=backRoad type=button title="Vrátit na cestu (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20 8 4m12 16L16 4M12 5v2m0 4v2m0 4v3"/></svg>Vrátit na cestu</button>
+</div><button id=swap>Vrtulník</button><div id=networkBadge hidden></div><button id=review title="Zpomalit posledních 7,5 s (T)">↺ Záznam</button><button id=pause>Ⅱ</button><button id=atlas style="display:none">Mapa</button><div id=rampList hidden></div><div id=touch><div id=altKeys><button id=descend>↓ Dolů</button><button id=ascend>↑ Nahoru</button></div><div id=axis><i>‹</i><b>‖</b><i>›</i></div><button id=hand>Ruční brzda</button><div id=pedals><button id=stopPedal>Brzda</button><button id=gasPedal>Plyn</button></div></div></div><dialog id=howInstall><img src="./gt-180.png" alt=""><b>Bučovice GT na ploše</b><p id=installHelp></p><form method=dialog><button class=cta>Zavřít</button></form></dialog><script>{document.getElementById('installGame').hidden=!(navigator.maxTouchPoints||matchMedia('(pointer:coarse)').matches); let installOffer
 const installBtn=document.getElementById('installGame'),instructions=document.getElementById('howInstall')
 const installed=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone
 if(installed())installBtn.hidden=true
@@ -252,7 +268,7 @@ function closestJump(){
 return ramps.reduce((a,b)=>hypot(a.x-me.x,a.y-me.y)<hypot(b.x-me.x,b.y-me.y)?a:b)}
 function jumpHud(){
 let r=closestJump(),dist=hypot(r.x-me.x,r.y-me.y)
-let w=min(W-28,364),x=W/2-w/2,y=W<875?95:13
+let w=min(W-28,364),x=W/2-w/2,y=W<875?114:13
 box(x,y,w,54,ink+'ec',9)
 label(elapsed<jumpUntil?jumpText:(r.one?'PŘEVRÁCENÍ':'SKOK')+'  ·  '+Math.round(dist)+' m',W/2,y+16,15,r.one?'#77dcff':'#ff966b','center')
 label('J  další rampa    ·    R  rozjezd    ·    M  mapa',W/2,y+37,12,white,'center')
@@ -1721,7 +1737,17 @@ function flyModel(g,p,alt,bank,pitch){
  g.position.set(p.x,alt,p.y);g.rotation.set(pitch,-p.a-PI/2,bank,'YXZ')
  g.children[1].rotation.y=clock*30;g.children[2].rotation.x=clock*91
 }
+$('fixCar').onclick=e=>{
+ e.currentTarget.blur()
+ if(state==='run'&&!flight&&!map)repair()
+}
+$('backRoad').onclick=e=>{
+ e.currentTarget.blur()
+ if(state==='run'&&!map&&clock>=0)recover()
+}
 function airControls(){
+ $('serviceBar').hidden=map
+
  $('swap').hidden=map||arena
  $('swap').textContent=(touchUI?'':'H · ')+(flight?'Auto':'Vrtulník')
  $('review').hidden=map||!!flight
