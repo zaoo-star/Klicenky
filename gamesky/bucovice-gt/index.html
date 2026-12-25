@@ -577,7 +577,7 @@ let turn=abs(wrap(sample(s+d+12).a-sample(s+d-3).a))
 target=min(target,sqrt((wet?.69:1)*(111/max(.05,turn)+(14+min(0,roadPitch)*19)*d)))}
 return target*.875}
 function place(){dyn=initMotion();me={...sample(progress,1.3),v:0,side:0,steer:0};angle=me.a;speed=0}
-function recover(){towRelease();if(state!="run")return;changeVehicle(true);resetTape();restore(cars[0]);if(arena){padSpawn(closestJump().id);return}dyn=initMotion();if(state!='run')return;if(sel==4){let best=Infinity;for(let [w,n,p]of roads)for(let i=1;i<p.length;i++){let [d,t,a]=project(me.x,me.y,p[i-1],p[i]);if(d<best){best=d;me.next={x:p[i-1][0]*(1-t)+p[i][0]*t,y:p[i-1][1]*(1-t)+p[i][1]*t,a}}}if(cos(me.next.a-me.a)<0)me.next.a+=PI;me={...me.next,v:0,side:0,steer:0};angle=me.a;if(convoy.occupied(me.x,me.y))convoy.relocate(0)}else{place();penalty+=3}}
+function recover(){towRelease();if(state!="run")return;convoy.spawnGuard();changeVehicle(true);resetTape();restore(cars[0]);if(arena){padSpawn(closestJump().id);return}dyn=initMotion();if(state!='run')return;if(sel==4){let best=Infinity;for(let [w,n,p]of roads)for(let i=1;i<p.length;i++){let [d,t,a]=project(me.x,me.y,p[i-1],p[i]);if(d<best){best=d;me.next={x:p[i-1][0]*(1-t)+p[i][0]*t,y:p[i-1][1]*(1-t)+p[i][1]*t,a}}}if(cos(me.next.a-me.a)<0)me.next.a+=PI;me={...me.next,v:0,side:0,steer:0};angle=me.a;if(convoy.occupied(me.x,me.y))convoy.relocate(0)}else{place();penalty+=3}}
 let audio,osc,volume,travel=0
 let arena=false,lot,points=0,chain=0,quiet=0,record=0,orbit=0,dragX=null,look=0,selectedJump=0,jumpText='',jumpUntil=0
 let ramps=[
@@ -594,7 +594,7 @@ let ramps=[
 ].map(([n,sx,sy,ex,ey,run,one],id)=>{
 let a=atan2(ey-sy,ex-sx),c=cos(a),s=sin(a),x=sx+run*c,y=sy+run*s,L=one?12:11,H=one?3.7:2.55
 return {n,sx,sy,a,c,s,x,y,L,H,one,id}})
-function padSpawn(id=0,initial=false){clearTouch();resetTape();
+function padSpawn(id=0,initial=false){convoy.spawnGuard();clearTouch();resetTape();
 selectedJump=id;let r=ramps[id]
 me={x:r.sx,y:r.sy,v:0,side:0,a:r.a,steer:0};angle=me.a;dyn=initMotion();speed=0;chain=quiet=0;orbit=look=0;map=false;jumpText='';jumpUntil=0;if(!initial)convoy.relocate(id+1);if(state==='run'){restore(cars[0]);clearDrivers();populate(true)}}
 function closestJump(){
@@ -785,7 +785,7 @@ $('c').onlostpointercapture=()=>{dragX=null;look=0}
 function start(){clearTouch();try{localStorage.setItem('gt-trip',JSON.stringify([lightMode,density]))}catch{}if(!window.reliefReady)return;cleanTown();resetTape();selectedJump=0;points=chain=quiet=0;orbit=look=0;try{record=+localStorage.getItem('drift4')||0}catch{}document.activeElement.blur();
 try{if(!audio){audio=new AudioContext;osc=audio.createOscillator();volume=audio.createGain();volume.gain.value=0;osc.type='triangle';osc.connect(volume).connect(audio.destination);osc.start()}audio.resume()}catch{}
 return convoy.begin(startLocal)}
-function startLocal(placeOnline){garagePending=false;routeGuide=null;physicsRemainder=0;towRelease();chosenPoint=null;leaveUnit();useCar(chosenCar);if(cars.length)applyGarageParts();changeVehicle(true);
+function startLocal(placeOnline){convoy.spawnGuard();garagePending=false;routeGuide=null;physicsRemainder=0;towRelease();chosenPoint=null;leaveUnit();useCar(chosenCar);if(cars.length)applyGarageParts();changeVehicle(true);
 path=routes[sel]||routes[0];len=path.len;if(!path.graphGrade)path.graphGrade=Array.from({length:Math.ceil(len/10)},(_,i)=>{let a=sample(i*10),b=sample(min(len,i*10+42));return clamp((elev(b.x,b.y)-elev(a.x,a.y))/42,-.22,.22)});clock=sel==4?0:-3;elapsed=penalty=progress=0;place();if(sel==4){me.x=59.9;me.y=-141;angle=me.a=-1.005}if(arena)padSpawn(0,true);if(placeOnline){Object.assign(me,placeOnline);angle=me.a}marks=[];trace=[];if(rubber){rubber.userData.write=rubber.userData.segments=0}fogPuffs=[];serial++;travel=0;map=false;keys={};bots=mode||sel==4?[]:colors.map((c,i)=>({s:[6,-6,0][i],off:[-1.6,-1.6,-1.6][i],c,v:0,...sample([6,-6,0][i],-1.6)}))
 for(let v of cars)restore(v);while(parts.length)dropPart(0);damageTimer=noticeTime=0;shattered=detached=0;setupStreet();state='run';$('menu').hidden=$('panel').hidden=true;$('play').hidden=false;street='';surface=true}
 $('start').onclick=start
@@ -2503,7 +2503,7 @@ for(let b of v.bump){b.visible=true;b.rotation.set(0,0,0);b.position.y=.338}
 for(let o of v.extras){o.removeFromParent();o.geometry.dispose();o.material.dispose()}v.extras=[]}
 function repair(){towRelease();let frame=cars[0].frame
 if(frame?.pinned){me.x+=sin(me.a)*frame.side*frame.bend*1.14;me.y-=cos(me.a)*frame.side*frame.bend*1.14;dyn.yaw=0}
-restore(cars[0]);for(let wheel of dyn.wheels){wheel.rim=undefined;wheel.lateralFlex=undefined;wheel.travelSpeed=0;wheel.impact=0;wheel.offset=0;wheel.compression=0}dyn.roadPitch=dyn.roadRoll=0;notice='Auto opraveno';noticeTime=elapsed+1.6;dyn.hit=0}
+convoy.spawnGuard();restore(cars[0]);for(let wheel of dyn.wheels){wheel.rim=undefined;wheel.lateralFlex=undefined;wheel.travelSpeed=0;wheel.impact=0;wheel.offset=0;wheel.compression=0}dyn.roadPitch=dyn.roadRoll=0;notice='Auto opraveno';noticeTime=elapsed+1.6;dyn.hit=0}
 function crackMaterial(){
 if(!brokenTex)brokenTex=new T.MeshPhongMaterial({side:T.DoubleSide,map:texture(512,256,g=>{
 g.fillStyle='#283948';g.fillRect(0,0,512,256);g.lineWidth=1.4
@@ -2708,7 +2708,7 @@ for(let o of items)if(o.w){let d=project(x,y,...o.p)[0]-o.w;if(d<D){D=d;road=o}}
 surface=D<0;street=D<6?road.n:''
 let n=sel<4?near():null
 if(n&&n.d<55)progress=n.s
-if(!towStep(dt))drive(dt,m,D,road,items,n)
+if(!towStep(dt)){drive(dt,m,D,road,items,n);convoy.bumpPlayers(dt)}
 for(let [i,b] of bots.entries()){
 if(b.finish!==undefined)continue
 let turn=abs(wrap(sample(b.s+18+b.v*.7).a-b.a)),goal=(32-i*2.7)/(1+turn*1.6)*(wet?.84:1)
@@ -4313,7 +4313,7 @@ $('garageOpen').onclick=()=>{$('garage').showModal();$('garageCards').children[c
 $('garageCards').onclick=e=>{let b=e.target.closest('button');if(b){selectGarage(+b.dataset.ride);$('garage').close()}}
 $('garageClose').onclick=()=>$('garage').close()
 function useCar(id){
- if(!cars.length||id===activeCar)return
+ if(!cars.length||id===activeCar)return;convoy.spawnGuard()
  let old=cars[0]
  restore(old);old.group.visible=false;old.spares=lowWheels
  garageCache[activeCar]=old
@@ -5851,17 +5851,170 @@ function relocate(group){
  let p=spot(slot,group);if(!p)return
  Object.assign(me,p,{v:0,side:0,steer:0});angle=me.a;previous='';send()
 }
+// Seat with lower index solves each pair. The other driver only consumes
+// a contact addressed to their current car generation, once.
+let incarnation=0,safeUntil=0,sequence=0,mail=[],localMark=0,peerClock=0
+const massGT=[1.31,1.42,1.54,1.08,1.36,1.29,.29,3.3,5.3,5.6,2.4]
+function shapeGT(id,unit){
+ if(unit===2)return [5.4,1.06,1.65,1.65,3.55]
+ if(unit===3)return [2.4,1.02,1.55,1.45,2.77]
+ let body=chassisData[id]
+ return [massGT[id],id===6?.37:id>=7?1.02:.96,id===9?2.3:id===8?1.42:id===6?1.22:1.19,id===10?2.04:id===9?2.3:id===8?1.49:id===6?1.22:1.19,body.iz]
+}
+function spawnGuard(){
+ incarnation=1000+Math.floor(Math.random()*9000)
+ safeUntil=performance.now()+1200;mail=[];localMark=0
+ for(let q of peers.values())q.pair=null
+}
+function solidNow(){
+ return up&&slot>=0&&state==='run'&&!map&&!flight&&!hauled&&performance.now()>=safeUntil&&!!cars[0]
+}
+function digits(n,w){return String(clamp(Math.round(n),0,10**w-1)).padStart(w,'0')}
+// Only the numeric brake field is extended. Legacy builds can still read
+// the same 17 fields and use towing and service status unchanged.
+function motionPacket(data){
+ let now=performance.now(),brake=data[6],c=cos(me.a),s=sin(me.a)
+ let vx=me.v*c-me.side*s,vy=me.v*s+me.side*c
+ let mark=cars[0]?.damage?localMark:0
+ let code='8'+(+solidNow())+brake+digits(incarnation,4)+digits(500+vx*4,3)+digits(500+vy*4,3)+digits(mark,3)
+ mail=mail.filter(m=>m.end>now)
+ let size=data.join(',').length-1
+ for(let m of mail)if(size+code.length+m.code.length<=112)code+=m.code
+ data[6]=code
+ return data.join(',')
+}
+function readMotion(str,next){
+ if(!/^8[01][01]\d{13}(?:\d{19}){0,2}$/.test(str))return
+ next.solid=str[1]==='1';next.brake=+str[2];next.generation=+str.slice(3,7)
+ next.vx=(+str.slice(7,10)-500)*.25;next.vy=(+str.slice(10,13)-500)*.25
+ next.mark=+str.slice(13,16);next.hits=str.slice(16)
+ if(hypot(next.vx,next.vy)>105)next.solid=false
+ next.v=next.vx*cos(next.a)+next.vy*sin(next.a)
+ next.side=next.vy*cos(next.a)-next.vx*sin(next.a)
+}
+function hitPose(nx,ny,kick,arm,push){
+ let c=cos(me.a),s=sin(me.a),f=nx*c+ny*s,l=ny*c-nx*s
+ me.x+=nx*push;me.y+=ny*push
+ me.v+=kick*f;me.side+=kick*l
+ dyn.yaw=clamp(dyn.yaw+arm*l*kick/chassisSpec().iz,-5.7,5.7)
+ dyn.hit=max(dyn.hit,min(1,kick*.1));dyn.rd+=l*min(2,kick*.15);dyn.pd+=f*min(2,kick*.115)
+ if(kick>1.38){
+ hitCar(-nx,-ny,kick,arm)
+ let face=abs(f)>.63?(f<0?1:2):(l<0?3:4)
+ localMark=face*100+min(99,max(localMark%100,Math.round(kick*3.4)))
+ if(abs(l)*kick>13&&!dyn.tip&&!dyn.air){
+ dyn.tip=.01;dyn.spin=Math.sign(l)*min(8.7,kick*.31);dyn.vz=2.3;dyn.roll=0;dyn.lift=.02
+ }
+ }
+ speed=hypot(me.v,me.side)
+}
+function acceptHit(q,pair){
+ for(let i=0;i<q.hits.length;i+=19){
+ let r=q.hits.slice(i,i+19)
+ if(+r.slice(0,2)!==slot||+r.slice(2,6)!==incarnation)continue
+ let seq=+r.slice(6,9)
+ if(pair.seen.includes(seq))continue
+ pair.seen.push(seq);if(pair.seen.length>12)pair.seen.shift()
+ let a=+r.slice(9,12)*PI/180,kick=+r.slice(12,15)/10,arm=(+r.slice(15,17)-50)/10,push=+r.slice(17,19)/100
+ if(kick>52||abs(arm)>2.35||push>.85||gapTo(q)>min(27,8+.32*(speed+hypot(q.vx,q.vy)))||abs(q.l-dyn.lift)>2.3)continue
+ hitPose(cos(a),sin(a),kick,arm,push)
+ }
+}
+function nearPosition(q){
+ let age=clamp((Date.now()+offset-q.t)*.001,0,.16)
+ return [q.x+q.vx*age,q.y+q.vy*age]
+}
+function solvePair(q,seat,pair){
+ let [x,y]=nearPosition(q),dx=me.x-x,dy=me.y-y
+ let old=pair.prev;pair.prev=[dx,dy]
+ if(!old)old=pair.prev
+ if(abs(dx)>28||abs(dy)>28||abs(q.l-dyn.lift)>1.38){pair.prev=null;pair.touch=false;return}
+ let [ma,r,fore,back,ia]=shapeGT(activeCar,duty),[mb,R,F,B,ib]=shapeGT(q.ride,q.unit)
+ let c=cos(me.a),s=sin(me.a),C=cos(q.a),S=sin(q.a)
+ let vx=me.v*c-me.side*s-q.vx,vy=me.v*s+me.side*c-q.vy
+ let steps=min(32,max(1,Math.ceil(hypot(dx-old[0],dy-old[1])/.52)))
+ let gap=r+R,closest=Infinity,arm=0,other=0,nx=0,ny=0
+ // Sweep relative motion between packets, including the long rear of a bus.
+ for(let k=1;k<=steps;k++){
+ let a=old[0]+(dx-old[0])*k/steps,b=old[1]+(dy-old[1])*k/steps
+ let m=Math.ceil((fore+back)/r),n=Math.ceil((F+B)/R)
+ closest=Infinity
+ for(let i=0;i<=m;i++)for(let j=0;j<=n;j++){
+ let l=(fore+back)*i/m-back,L=(F+B)*j/n-B
+ let X=a+c*l-C*L,Y=b+s*l-S*L,d2=X*X+Y*Y
+ if(d2>=closest)continue
+ closest=d2;arm=l;other=L;nx=X;ny=Y
+ }
+ if(closest<gap*gap)break
+ }
+ if(closest>(gap+.35)**2){pair.touch=false;return}
+ if(closest>=gap*gap||closest<1e-6)return
+ let len=sqrt(closest);nx/=len;ny/=len
+ let rel=-(nx*vx+ny*vy),now=performance.now()
+ if(rel<-.15||now<pair.cool)return
+ let a=arm*(c*ny-s*nx),b=other*(C*ny-S*nx)
+ let impulse=(1.08+.16*Math.exp(-rel*.14))*max(0,rel)/((1+a*a/ia)/ma+(1+b*b/ib)/mb)
+ let push=min(.81,gap-len+.015)
+ let limit=pair.touch?1.32:52
+ let ownKick=min(limit,impulse/ma),theirKick=min(limit,impulse/mb)
+ if(rel<.1&&push<.04)return
+ hitPose(nx,ny,ownKick,arm,push*mb/(ma+mb))
+ let angle=(atan2(-ny,-nx)*180/PI+360)%360
+ let code=digits(seat,2)+digits(q.generation,4)+digits(sequence++%1000,3)+digits(angle,3)+digits(theirKick*10,3)+digits(50+other*10,2)+digits(100*push*ma/(ma+mb),2)
+ mail.unshift({code,end:now+680});mail.length=min(4,mail.length)
+ pair.cool=now+(pair.touch?125:275);pair.touch=true
+ send()
+}
+function bumpPlayers(dt){
+ if(!peers.size||!solidNow())return
+ let now=Date.now()+offset
+ for(let [key,q]of peers){
+ if(!q.solid||q.heli||q.ramps!==+arena||now-q.t>2400||now-q.t< -600||q.link===slot||towSlot===+key.slice(1)){
+ q.pair=null;continue
+ }
+ let seat=+key.slice(1)
+ if(!q.pair||q.pair.generation!==q.generation)q.pair={generation:q.generation,cool:0,touch:false,seen:[]}
+ if(seat<slot){
+ if(q.hits&&q.pair.last!==q.hits&&now-q.t<950){q.pair.last=q.hits;acceptHit(q,q.pair)}
+ }else if(abs(q.x-me.x)<45&&abs(q.y-me.y)<45)solvePair(q,seat,q.pair)
+ else{q.pair.prev=null;q.pair.touch=false}
+ }
+}
+function markRemote(g,mark){
+ if(g.userData.mark===mark)return
+ g.userData.mark=mark
+ let body=g.children[0].children[0]
+ body.traverse(o=>{
+ if(!o.isMesh)return
+ if(o.userData.undented){o.geometry.dispose();o.geometry=o.userData.undented;delete o.userData.undented}
+ if(mark<100||mark>=500)return
+ o.userData.undented=o.geometry;o.geometry=o.geometry.clone()
+ let p=o.geometry.attributes.position,face=Math.floor(mark/100),d=(mark%100)/100
+ for(let i=0;i<p.count;i++){
+ let x=p.getX(i),z=p.getZ(i)
+ if(face===1||face===2){
+ let side=face===1?-1:1
+ p.setZ(i,z-side*max(0,z*side-.75)*d*.64)
+ }else{
+ let side=face===3?1:-1
+ p.setX(i,x-side*max(0,x*side)*d*.59*max(0,1-z*z*.17))
+ }
+ }
+ p.needsUpdate=true;o.geometry.computeVertexNormals()
+ })
+}
+
 function packet(p,l=0,roll=0,pitch=0){
- return [Math.round(p.x*100),Math.round(p.y*100),Math.round(wrap(p.a)*1000),Math.round(l*100),Math.round(wrap(roll)*1000),Math.round(wrap(pitch)*1000),+!!(keys.s||keys.arrowdown||keys[' ']),+arena,...(p===me?(netExtra()):[])].join(',')
+ let data=[Math.round(p.x*100),Math.round(p.y*100),Math.round(wrap(p.a)*1000),Math.round(l*100),Math.round(wrap(roll)*1000),Math.round(wrap(pitch)*1000),+!!(keys.s||keys.arrowdown||keys[' ']),+arena,...(p===me?(netExtra()):[])];return p===me?motionPacket(data):data.join(',')
 }
 function read(key,val){
  if(key==='s'+slot||!val||val.u===auth.currentUser?.uid||Date.now()+offset-val.t>30000){peers.delete(key);return}
- let parts=val.p.split(',').map(Number)
+ let fields=val.p.split(','),parts=fields.map(Number)
  if(![8,9,11,17].includes(parts.length)||!parts.every(Number.isFinite)||abs(parts[0])>1120000||abs(parts[1])>1120000||abs(parts[3])>40000)return
  let [x,y,a,l,roll,pitch,brake,ramps]=parts
  let next={...teamFields(parts),ride:Number.isInteger(parts[8])&&parts[8]>=2&&parts[8]<=garageCars.length?parts[8]-1:0,unit:[1,2,3].includes(parts[9])?parts[9]:0,siren:parts[10]===1&&[1,2,3].includes(parts[9]),heli:parts[8]===1,x:x/100,y:y/100,a:a/1000,l:l/100,roll:roll/1000,pitch:pitch/1000,brake,ramps,t:val.t}
  let q=peers.get(key),time=performance.now()
- next.v=0;next.side=0;next.remote=true
+ next.v=0;next.side=0;next.remote=true;next.solid=false;next.mark=0;next.hits=""
  if(q&&q.u===val.u&&next.t>q.t){
  let period=(next.t-q.t)/1000,dx=next.x-q.x,dy=next.y-q.y
  if(period<1.6&&hypot(dx,dy)<period*90+1){
@@ -5869,7 +6022,7 @@ function read(key,val){
  next.side=clamp((dy*cos(next.a)-dx*sin(next.a))/period,-24,24)
  }
  }
- if(q&&q.u===val.u&&hypot(next.x-q.x,next.y-q.y)<40){
+ if(parts.length===17)readMotion(fields[6],next);if(q&&q.u===val.u&&hypot(next.x-q.x,next.y-q.y)<40){
  q.from=q.pose||q;q.delay=clamp(next.t-q.t,65,215)
  }else q={u:val.u,from:next,delay:1,pose:next}
  Object.assign(q,next,{time});peers.set(key,q)
@@ -5888,8 +6041,8 @@ function leave(){
 }
 function send(){
  if(!up||!own||locked||!me||state==='menu')return
- let now=Date.now(),p=state==='film'?previous:packet(me,dyn.lift||0,(dyn.tip||0)+(dyn.roll||0),(dyn.pitch||0)+(dyn.tiltX||0))
- if(!p||p===previous&&now-sent<(towSlot>=0||duty?1400:6000))return
+ let now=Date.now(),p=packet(me,dyn.lift||0,(dyn.tip||0)+(dyn.roll||0),(dyn.pitch||0)+(dyn.tiltX||0))
+ if(!p||p===previous&&now-sent<(peers.size?1200:6000))return
  let token=epoch
  locked=true;previous=p;sent=now
  api.update(own,{u:auth.currentUser.uid,p,t:api.serverTimestamp()}).catch(()=>{if(token===epoch)fail()}).finally(()=>{if(token===epoch)locked=false})
@@ -5924,7 +6077,7 @@ async function join(token){
  if(up&&own){previous="";send();api.onDisconnect(own).remove().catch(()=>{})}
  }))
  updateStatus()
- sender=setInterval(send,110);heartbeat=setInterval(()=>{for(let [k,q] of peers)if(Date.now()+offset-q.t>30000)peers.delete(k);updateStatus()},4000)
+ sender=setInterval(send,85);heartbeat=setInterval(()=>{for(let [k,q] of peers)if(Date.now()+offset-q.t>30000)peers.delete(k);updateStatus()},4000)
  return place
  }
  return 'full'
@@ -5976,10 +6129,15 @@ function draw(){
  for(let [k,q] of peers){
  let g=vehicles.get(k)
  if((me.x-q.x)**2+(me.y-q.y)**2>240**2){if(g)g.visible=false;continue}
- if(!g||!!g.userData.heli!==q.heli||g.userData.ride!==q.ride||g.userData.paintId!==q.paintId){if(g)scene.remove(g);if(q.heli){g=makeChopper();g.userData.heli=true;scene.add(g)}else g=otherCar(q.ride,q.paintId);g.userData.paintId=q.paintId;g.userData.ride=q.ride;vehicles.set(k,g)}
+ if(!g||!!g.userData.heli!==q.heli||g.userData.ride!==q.ride||g.userData.paintId!==q.paintId){if(g){if(!g.userData.heli)markRemote(g,0);scene.remove(g)}if(q.heli){g=makeChopper();g.userData.heli=true;scene.add(g)}else g=otherCar(q.ride,q.paintId);g.userData.paintId=q.paintId;g.userData.ride=q.ride;vehicles.set(k,g)}
  let t=clamp((now-q.time)/q.delay,0,1),p=q.from
  let pose=q.pose={x:p.x+(q.x-p.x)*t,y:p.y+(q.y-p.y)*t,a:p.a+wrap(q.a-p.a)*t,l:p.l+(q.l-p.l)*t,roll:p.roll+wrap(q.roll-p.roll)*t,pitch:p.pitch+wrap(q.pitch-p.pitch)*t}
- g.visible=true;if(q.heli){flyModel(g,pose,elev(pose.x,pose.y)+pose.l,pose.roll,pose.pitch);continue}position(g,pose,.024+pose.l)
+ g.visible=true;if(q.heli){flyModel(g,pose,elev(pose.x,pose.y)+pose.l,pose.roll,pose.pitch);continue}
+ if(q.solid&&abs(me.x-q.x)<55&&abs(me.y-q.y)<55){
+ let [x,y]=nearPosition(q)
+ pose.x=x;pose.y=y
+ }
+ markRemote(g,q.mark);position(g,pose,.024+pose.l)
  let pivot=g.children[0];mountService(pivot,q.unit,q.siren,-.76);pivot.position.y=.76;pivot.rotation.z=pose.roll;pivot.rotation.x=pose.pitch
  }
 }
@@ -6005,7 +6163,7 @@ function dots(x,y,z){
  dot(X,Y,6,ink);dot(X,Y,4,'#47efcc')
  }}
 window.addEventListener('pagehide',leave)
-return {begin,leave,relocate,occupied,draw,tags,dots,peers,reserveTable,get slot(){return slot}}
+return {begin,leave,relocate,occupied,draw,tags,dots,peers,reserveTable,bumpPlayers,spawnGuard,get slot(){return slot}}
 })()
 
 
