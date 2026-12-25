@@ -1,19 +1,78 @@
-<!doctype html><html lang=cs><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1,user-scalable=no"><title>Bučovice GT • 3D Rally</title>
+<!doctype html><html lang=cs><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover"><title>Bučovice GT • 3D Rally</title>
 <style>
 *{box-sizing:border-box;touch-action:none}body{margin:0;background:#111f26;color:#faf8ed;font:15px "Segoe UI",sans-serif;overflow:hidden;user-select:none}canvas{position:absolute;inset:0}button{font:inherit;color:inherit;cursor:pointer;background:none;border:none}#menu{position:absolute;inset:0 auto 0 0;width:clamp(380px,34vw,540px);background:#10222b;padding:clamp(22px,3vw,54px);display:flex;flex-direction:column;justify-content:center;gap:1.55vh;box-shadow:8px 0 30px #13262933}h1,h2,p{margin:0}h1,h2,.big{font:italic 1000 clamp(44px,4.6vw,78px)/.93 Arial;letter-spacing:-.065em}em{color:#ff683b}small,#foot,.tag{font:bold 11px/1.5 'Segoe UI';letter-spacing:1.6px;text-transform:uppercase}small{color:#9bb3ba}.logo:before{content:"";display:inline-block;width:42px;height:13px;background:repeating-linear-gradient(90deg,#ff683b 0 10px,transparent 10px 14px);transform:skew(-22deg);margin-right:9px;vertical-align:-2px}#tracks{display:grid;gap:5px}.row{display:flex;align-items:center;text-align:left;gap:14px;padding:1.22vh 12px;border-radius:6px;background:#1a303a;border:1px solid transparent;font-weight:650}.row span{margin-left:auto;font-size:13px;color:#b1c5c6}.row b{font:italic 900 18px Arial;color:#85a0aa}.row.on,.row:hover{border-color:coral;background:#303637}.row.on b{color:coral}.cta{background:#ff683b;color:#111f26;font:900 italic 19px Arial;padding:17px;border-radius:5px;text-transform:uppercase}.cta:hover{background:#ff8755}#opts{display:flex;justify-content:space-between;gap:8px}#opts button{background:#233b46;padding:10px 5px;flex:1;border-radius:4px;font-weight:600;font-size:13px}#help{color:#b9c9cd;font-size:13px;line-height:1.7}#credit{position:absolute;right:5px;bottom:3px;color:#fff;background:#10222bba;font-size:11px;padding:3px 6px}#panel{position:absolute;top:50%;left:50%;width:min(420px,94vw);transform:translate(-50%,-50%);background:#10222bf7;padding:32px;text-align:center;border-radius:12px;box-shadow:0 0 0 100vmax #07161b70}#panel p{margin:20px auto;line-height:1.8}#panel button{display:block;width:100%;margin-top:12px}#touch{position:absolute;bottom:20px;left:10px;right:10px;pointer-events:none}#touch button,#pause{background:#10222bca;font-weight:900;border-radius:12px;padding:17px;margin:2px;pointer-events:auto}#pause{position:absolute;right:12px;top:10px}#touch button:active{background:coral}#touch{display:none}@media(pointer:coarse){#touch{display:block}#atlas{display:block!important;position:absolute;top:68px;right:10px;background:#10222bca;border-radius:6px;padding:8px}}[hidden]{display:none!important}
 @media(max-width:740px) and (orientation:portrait){#menu{top:auto;width:100%;padding:16px;gap:1vh;height:57vh}h1{font-size:30px}h1 br,#help,.logo{display:none}.row{padding:1vh}.cta{padding:12px}#credit{bottom:auto;top:0}}
 @media(max-height:610px){#menu{gap:6px;padding:12px;width:330px}h1{font-size:28px}h1 br,.logo,#help{display:none}.row,.cta{padding:6px}}
 #review{position:absolute;top:15px;right:75px;background:#10222bda;color:white;font-size:13px;font-weight:650;padding:12px;border-radius:8px}#film{position:absolute;bottom:38px;left:50%;transform:translateX(-50%);background:#10222bee;padding:12px;display:flex;width:min(630px,96vw);align-items:center;border-radius:12px;gap:7px}#film button{background:#274452;border-radius:6px;padding:10px;font-weight:bold;font-size:13px}#film #rate{min-width:66px}#film #shot{min-width:79px}@media(max-width:450px){#film{gap:3px;padding:5px}#film button{padding:7px 4px}}#film #exitFilm{background:#ff683b;color:#10222b}#scrub{flex:1;min-width:32px;accent-color:#ff683b}@media(max-width:800px){#review{top:155px;right:8px;font-size:11px;padding:8px}}@media(max-height:700px){#menu{gap:1vh;padding:17px}.row{padding:1vh 9px}#help{font-size:11px}}@media(max-width:740px) and (orientation:portrait){#menu{height:60vh;padding:12px;gap:.65vh}.row{font-size:13px;padding:.7vh 8px}#opts button{padding:6px}#menu h1{font-size:26px}}@media(max-height:500px){#menu{gap:4px;padding:9px;overflow:auto;justify-content:flex-start}.row{padding:3px 10px}.cta{padding:7px}#opts button{padding:5px}}
+#menu,#panel{overflow-y:auto;overscroll-behavior:contain;justify-content:safe center}
+#menu,#menu *,#panel,#panel *{touch-action:pan-y}
+#menu>*{flex-shrink:0}
+#rampsSwitch,.levels,#go,.actions{display:flex;align-items:center;gap:6px}
+#rampsSwitch{background:#1b333f;border-radius:7px;justify-content:space-between;padding:12px 14px;font-weight:bold}
+#rampsSwitch span{font-size:13px;color:#bfd0d5;display:flex;align-items:center;gap:10px}
+#rampsSwitch span:after{content:"";width:40px;height:22px;border-radius:18px;background:radial-gradient(circle at 11px,#fff 7px,transparent 8px),#47616d}
+#rampsSwitch[aria-checked=true] span:after{background:radial-gradient(circle at 29px,#10222b 7px,transparent 8px),coral}
+#go .cta{flex:1}
+.levels small{margin-right:auto;letter-spacing:1px}
+.levels button,#panel .levels button,#panel .actions button,[data-full]{margin:0;width:auto;padding:10px 6px;border-radius:5px;font-weight:650;font-size:13px;background:#233b46;min-height:40px;flex:1}
+#go [data-full]{flex:none;width:46px;font-size:20px}
+.levels button[aria-pressed=true],#panel .levels button[aria-pressed=true]{color:#ff946e;background:#3a3633;box-shadow:inset 0 0 0 1px coral}
+#panel{max-height:94dvh;padding:22px}
+.actions{flex-wrap:wrap;margin-top:12px}
+#panel .actions button{flex:1 0 29%}
+#hint,[data-full],.noFull [data-full],.noFull #panel [data-full]{display:none}
+.mobile:not(.noFull) [data-full]{display:block}
+.mobile #help{display:none}
+.mobile #touch{display:block;bottom:calc(26px + env(safe-area-inset-bottom));right:max(15px,env(safe-area-inset-right));left:max(15px,env(safe-area-inset-left));--width:min(30vw,226px);--ph:clamp(64px,23vh,115px);-webkit-touch-callout:none}
+#axis,#pedals,#touch #hand{position:absolute;bottom:0;pointer-events:auto}
+#axis{width:var(--width);height:var(--ph);display:flex;align-items:center;justify-content:space-between;padding:0 6%;padding-inline:1.4vw;background:#10222b99;border:1px solid #ffffff66;border-radius:60px;color:#fff;font:700 29px Arial;overflow:hidden}
+#axis:before{content:"";position:absolute;inset:49% 15%;background:#fff6}
+#axis b{position:absolute;left:var(--pos,50%);transform:translateX(-50%);width:26%;aspect-ratio:1;border-radius:50%;display:grid;place-items:center;background:#ff794b;color:#162832;font-size:19px;border:2px solid #ffc8a7}
+#pedals{right:0;width:var(--width);height:var(--ph);display:flex;gap:8px}
+#touch button{flex:1;padding:0;margin:0;text-transform:uppercase;font-size:clamp(11px,1.8vw,15px);border:1px solid #ffffff70;background:#10222bce}
+#touch #hand{right:0;bottom:calc(var(--ph) + 8px);width:min(24vw,145px);height:41px;font-size:11px}
+#touch #stopPedal{border-bottom:5px solid #ff795c}
+#touch #gasPedal{border-bottom:5px solid #68f0cb}
+#touch button.held{background:coral;color:#10222b}
+#touch #gasPedal.held{background:#68f0cb}
+.mobile #play>button{position:absolute;top:max(8px,env(safe-area-inset-top));right:max(9px,env(safe-area-inset-right));height:42px;padding:0;width:45px;border-radius:8px;margin:0;background:#10222bd9;font-size:13px;font-weight:bold}
+.mobile #play #atlas{display:block!important;right:calc(max(9px,env(safe-area-inset-right)) + 51px);width:58px}
+.mobile #play #review{right:calc(max(9px,env(safe-area-inset-right)) + 115px);width:79px}
+.mobile #credit,.mobile #credit+div{top:auto!important;bottom:0!important;font-size:9px!important;right:0!important;padding:2px!important;max-width:none!important}
+.mobile #credit+div{right:120px!important}
+.mobile #menu{padding-left:max(15px,env(safe-area-inset-left));padding-bottom:max(16px,env(safe-area-inset-bottom))}
+@media(max-height:610px){
+#menu{gap:7px;padding:10px 15px 18px;width:min(355px,58vw)}
+#menu h1{font-size:clamp(21px,4.2vw,29px)}
+#rampsSwitch{padding:9px 11px}
+#opts button,.cta{min-height:40px}
+#panel{padding:12px 18px}#panel h2{font-size:25px}#panel p{font-size:12px;line-height:1.25;margin:6px auto}
+#panel .cta{margin-top:7px;padding:8px}.actions{margin-top:7px}
+}
+@media(orientation:portrait) and (max-width:740px){
+#menu{width:100%;height:max(60dvh,350px);max-height:100dvh;padding-bottom:38px!important}
+.mobile #hint{display:block;color:#ffad8b;font-size:12px}
+.mobile #credit+div{max-width:calc(100% - 120px)!important}
+.mobile #touch{--width:29vw;left:5px;right:5px;--ph:88px;bottom:calc(42px + env(safe-area-inset-bottom))}
+#pedals{gap:4px}#touch button{font-size:10px}
+}
+@media(max-width:540px){.levels small{font-size:9px}.levels{gap:4px}.levels button{font-size:11px}}
+#rampList{position:absolute;inset:54px max(8px,env(safe-area-inset-right)) 32px max(8px,env(safe-area-inset-left));display:grid;grid-template-rows:repeat(5,minmax(0,1fr));grid-auto-flow:column;grid-template-columns:repeat(2,min(28vw,176px));justify-content:space-between;gap:4px;pointer-events:none}
+#rampList button{pointer-events:auto;background:#203944ef;border-radius:6px;display:flex;gap:6px;align-items:center;font-size:clamp(11px,1.8vw,14px);font-weight:bold;text-align:left}
+#rampList b{color:#ff845d;font-size:16px}
+#rampList .flip b{color:#77dcff}
+@media(orientation:portrait){#rampList{top:auto;height:32vh;bottom:40px;grid-template-columns:repeat(2,1fr)}}
+@media(max-height:360px){#panel .actions button{flex-basis:22%;font-size:11px}#panel{max-height:90dvh}}
+@media(max-height:500px) and (orientation:landscape){#menu{gap:5px;padding-top:6px}#menu h1{font-size:min(25px,4vw)}}
 </style>
 <canvas id=road></canvas><canvas id=c></canvas><section id=menu><a href="/gamesky/" style="color:#ff9367;font:700 13px system-ui;text-decoration:none;align-self:start">← Gamesky</a>
 <div class="tag logo">Jižní Morava &nbsp; / &nbsp; GT</div>
 <h1>BUČOVICE<br> <em>RALLY GT</em></h1>
-<small>Vyber jízdu</small><div id=tracks></div>
-<div id=opts><button id=mode></button><button id=weather></button><button id=density></button></div>
-<button class=cta id=start>Na start &nbsp; →</button>
+<small>Volná jízda</small><button id=rampsSwitch role=switch aria-checked=false>Skokánky <span>Vypnuto</span></button>
+<div id=opts><button id=weather></button><button id=density></button></div>
+<div id=graphics></div><div id=go><button data-full aria-label="Celá obrazovka">⛶</button><button class=cta id=start>Na start &nbsp; →</button></div><p id=hint>Otoč mobil na šířku · Řiď tahem levého palce</p>
 <p id=help>WASD / šipky · Mezerník ruční brzda · Po zastavení znovu S pro couvání<br>Bez ABS · Delší stisk brzdy může zablokovat kola<br>F oprava · R návrat · C kamera · M mapa · T záznam</p></section>
-<div id=film hidden><button id=freeze>Ⅱ</button><input id=scrub type=range min=0 step=0.01 value=0 aria-label="Čas záznamu"><button id=rate>0,5×</button><button id=shot>Kamera</button><button id=exitFilm>Zpět</button></div><div id=play hidden><button id=review title="Zpomalit posledních 7,5 s (T)">↺ Záznam</button><button id=pause>Ⅱ</button><button id=atlas style="display:none">Mapa</button><div id=touch><button data-k=arrowleft>◀</button><button data-k=arrowright>▶</button><span style="float:right"><button data-k=arrowdown>BRZDA</button><button data-k=arrowup>PLYN</button></span></div></div>
-<div id=panel hidden></div><a id=credit target=_blank href="https://www.openstreetmap.org/copyright">© OpenStreetMap · ODbL</a><div style="position:absolute;bottom:2px;right:180px;background:#10222bb5;font-size:10px;padding:4px;max-width:48%"><a style="color:white" href="https://ags.cuzk.gov.cz/opendata/" target="_blank">Ortofoto ČR © ČÚZK · upraveno</a> <a style="color:white" href="https://creativecommons.org/licenses/by/4.0/" target="_blank">CC BY 4.0</a> · <a style="color:white" href="https://ags.cuzk.gov.cz/arcgis2/rest/services/dmr5g/ImageServer" target="_blank">DMR 5G © ČÚZK · upraveno</a></div>
+<div id=film hidden><button id=freeze>Ⅱ</button><input id=scrub type=range min=0 step=0.01 value=0 aria-label="Čas záznamu"><button id=rate>0,5×</button><button id=shot>Kamera</button><button id=exitFilm>Zpět</button></div><div id=play hidden><button id=review title="Zpomalit posledních 7,5 s (T)">↺ Záznam</button><button id=pause>Ⅱ</button><button id=atlas style="display:none">Mapa</button><div id=rampList hidden></div><div id=touch><div id=axis><i>‹</i><b>‖</b><i>›</i></div><button id=hand>Ruční brzda</button><div id=pedals><button id=stopPedal>Brzda</button><button id=gasPedal>Plyn</button></div></div></div><div id=panel hidden></div><a id=credit target=_blank href="https://www.openstreetmap.org/copyright">© OpenStreetMap · ODbL</a><div style="position:absolute;bottom:2px;right:180px;background:#10222bb5;font-size:10px;padding:4px;max-width:48%"><a style="color:white" href="https://ags.cuzk.gov.cz/opendata/" target="_blank">Ortofoto ČR © ČÚZK · upraveno</a> <a style="color:white" href="https://creativecommons.org/licenses/by/4.0/" target="_blank">CC BY 4.0</a> · <a style="color:white" href="https://ags.cuzk.gov.cz/arcgis2/rest/services/dmr5g/ImageServer" target="_blank">DMR 5G © ČÚZK · upraveno</a></div>
 <!-- The MIT License
 
 Copyright © 2010-2023 three.js authors
@@ -56,16 +115,39 @@ function box(x,y,w,h,col,r=0){ctx.fillStyle=col;ctx.beginPath();ctx.roundRect(x,
 function dot(x,y,r,col){ctx.beginPath();ctx.arc(x,y,r,0,PI*2);ctx.fillStyle=col;ctx.fill()}
 function label(s,x,y,size,color=white,align='left',bold=700){ctx.font=bold+' '+size+'px Segoe UI, sans-serif';ctx.textAlign=align;ctx.textBaseline='middle';ctx.fillStyle=color;ctx.fillText(s,x,y)}
 const km=d=>(d/1000).toFixed(2).replace('.',',')+' km',time=d=>Math.floor(d/60)+':'+(d%60).toFixed(2).padStart(5,'0')
+const touchUI=navigator.maxTouchPoints>0||matchMedia('(pointer:coarse)').matches
+document.documentElement.classList.toggle('mobile',touchUI)
+let quality=touchUI?1:2
+try{let q=localStorage.getItem('gt-quality');if(q!==null&&/^[012]$/.test(q))quality=+q}catch{}
+function qualities(){return '<div class="levels" role=group aria-label="Grafika"><small>Grafika</small>'+['Nízká','Střední','Vysoká'].map((q,i)=>'<button data-q="'+i+'" aria-pressed="'+(quality===i)+'">'+q+'</button>').join('')+'</div>'}
+$('graphics').innerHTML=qualities()
+document.addEventListener('click',async e=>{
+let b=e.target.closest('button');if(!b)return
+if(b.hasAttribute('data-q')){
+quality=+b.dataset.q;adaptScale=1;frameCost=ticks=0
+try{localStorage.setItem('gt-quality',quality)}catch{}
+for(let a of document.querySelectorAll('[data-q]'))a.setAttribute('aria-pressed',+a.dataset.q===quality)
+}
+if(b.hasAttribute('data-full')){
+try{if(document.fullscreenElement){await document.exitFullscreen();return}
+await document.documentElement.requestFullscreen();await screen.orientation.lock('landscape')}catch{}
+}
+})
+if(!document.fullscreenEnabled)document.documentElement.classList.add('noFull')
 function menu(){
-state='menu';$('start').textContent=arena?'Na rampy  →':sel===4?'Na náměstí  →':'Na start  →';$('menu').hidden=false;$('panel').hidden=$('play').hidden=true
-$('tracks').innerHTML=[...names,'Blbnutí'].map((n,i)=>'<button class="row '+((arena?5:sel)==i?'on':'')+'" onclick="arena='+i+'==5;sel=Math.min(4,'+i+');menu()"><b>0'+(i+1)+'</b>'+n+'<span>'+(i<4?km(routes[i].len):i===5?'Smyky a rampy':'R ≈ 10 km')+'</span></button>').join('')
-$('density').hidden=sel<4;$('density').textContent=['Provoz vypnut','Běžný provoz','Hustý provoz','Špička'][density]
-$('mode').hidden=sel===4
-$('mode').textContent=arena?'10 ramp':sel===4?'Průzkum':mode?'Časovka':'Závod × 4';$('weather').textContent=wet?'Déšť':lightMode===1?'Podvečer':lightMode===3?'Noc':'Den'
+sel=4;mode=0;state='menu';map=false;clearTouch();syncMap()
+$('menu').hidden=false;$('panel').hidden=$('play').hidden=true
+$('start').textContent=arena?'K první rampě  →':'Na náměstí  →'
+$('rampsSwitch').setAttribute('aria-checked',arena)
+$('rampsSwitch').firstElementChild.textContent=arena?'Zapnuto':'Vypnuto'
+$('density').textContent=['Provoz vypnut','Běžný provoz','Hustý provoz','Špička'][density]
+$('weather').textContent=wet?'Déšť':lightMode===1?'Podvečer':lightMode===3?'Noc':'Den'
 overview()
 }
+$('rampsSwitch').onclick=()=>{arena=!arena;menu()}
 $('density').onclick=()=>{density=(density+1)%4;menu()}
-$('mode').onclick=()=>{if(sel<4)mode^=1;menu()};$('weather').onclick=()=>{lightMode=(lightMode+1)%4;wet=lightMode===2;menu()}
+$('weather').onclick=()=>{lightMode=(lightMode+1)%4;wet=lightMode===2;menu()}
+
 function overview(){if(arena&&state!='menu'){lotMap();return}
 let rect=$('menu').getBoundingClientRect(),l=state=='menu'&&!rect.top?rect.width:0,h=state=='menu'&&rect.top?rect.top:H,w=W-l,x=l+w/2,y=h/2,z=min(w,h)/21900
 ctx.fillStyle='#e7e8d8';ctx.fillRect(0,0,W,H);ctx.save();ctx.translate(x,y);ctx.scale(z,z)
@@ -122,7 +204,7 @@ return target*.875}
 function place(){dyn=initMotion();me={...sample(progress,1.3),v:0,side:0,steer:0};angle=me.a;speed=0}
 function recover(){if(state!="run")return;resetTape();restore(cars[0]);if(arena){padSpawn(closestJump().id);return}dyn=initMotion();if(state!='run')return;if(sel==4){let best=Infinity;for(let [w,n,p]of roads)for(let i=1;i<p.length;i++){let [d,t,a]=project(me.x,me.y,p[i-1],p[i]);if(d<best){best=d;me.next={x:p[i-1][0]*(1-t)+p[i][0]*t,y:p[i-1][1]*(1-t)+p[i][1]*t,a}}}if(cos(me.next.a-me.a)<0)me.next.a+=PI;me={...me.next,v:0,side:0,steer:0};angle=me.a}else{place();penalty+=3}}
 let audio,osc,volume,travel=0
-let arena=true,lot,points=0,chain=0,quiet=0,record=0,orbit=0,dragX=null,look=0,selectedJump=0,jumpText='',jumpUntil=0
+let arena=false,lot,points=0,chain=0,quiet=0,record=0,orbit=0,dragX=null,look=0,selectedJump=0,jumpText='',jumpUntil=0
 let ramps=[
 ['Náměstí Svobody',60.6,-146.3,106,-211,32,0],
 ['Mírová',127,-22,287,122,77,1],
@@ -137,7 +219,7 @@ let ramps=[
 ].map(([n,sx,sy,ex,ey,run,one],id)=>{
 let a=atan2(ey-sy,ex-sx),c=cos(a),s=sin(a),x=sx+run*c,y=sy+run*s,L=one?12:11,H=one?3.7:2.55
 return {n,sx,sy,a,c,s,x,y,L,H,one,id}})
-function padSpawn(id=0){resetTape();
+function padSpawn(id=0){clearTouch();resetTape();
 selectedJump=id;let r=ramps[id]
 me={x:r.sx,y:r.sy,v:0,side:0,a:r.a,steer:0};angle=me.a;dyn=initMotion();speed=0;chain=quiet=0;orbit=look=0;map=false;jumpText='';jumpUntil=0;if(state==='run'){restore(cars[0]);clearDrivers();populate(true)}}
 function closestJump(){
@@ -156,12 +238,12 @@ ctx.save();ctx.translate(x,y);ctx.scale(k,k)
 for(let [w,n,p]of roads)if(p.some(([x,y])=>abs(x)<1000&&abs(y)<1100))line(p,w>=4.5?'#6d8b91':'#364d57',max(1.7/k,w*1.25))
 ctx.restore()
 for(let r of ramps){
-let a=x+r.x*k,b=y+r.y*k;r.pin=[a,b];dot(a,b,13,r.one?'#77dcff':hot);label(r.id+1,a,b,13,ink,'center')
-if(W>700){let sign=r.x<0||r.id===2?-1:1;label(r.n,a+sign*17,b+(r.id==8?-6:r.id===0?6:0),12,white,sign<0?'right':'left')}}
+let a=x+r.x*k,b=y+r.y*k;r.pin=[a,b];dot(a,b,touchUI?9:13,r.one?'#77dcff':hot);label(r.id+1,a,b,touchUI?11:13,ink,'center')
+if(!touchUI&&W>700){let sign=r.x<0||r.id===2?-1:1;label(r.n,a+sign*17,b+(r.id==8?-6:r.id===0?6:0),12,white,sign<0?'right':'left')}}
 let u=x+me.x*k,v=y+me.y*k
 dot(clamp(u,10,W-10),clamp(v,66,H-65),7,white)
-box(0,0,W,55,ink);label('BUČOVICE   /   RAMPY V ULICÍCH',W/2,28,18,white,'center')
-box(0,H-76,W,76,ink);label('Oranžová  •  skok      Modrá  •  převrácení',W/2,H-55,14,white,'center');label('Klikni na číslo rampy    ·    M  zpět',W/2,H-32,13,white,'center')}
+box(0,0,W,55,ink);label(touchUI?'SKOKÁNKY':'BUČOVICE   /   RAMPY V ULICÍCH',W/2,28,18,white,'center')
+box(0,H-76,W,76,ink);label('Oranžová  •  skok      Modrá  •  převrácení',W/2,H-55,14,white,'center');label(touchUI?'Vyber ulici nebo číslo rampy':'Vyber číslo rampy',W/2,H-32,13,white,'center')}
 let farGround,reflections,mirror,when=-100,priorZone
 let pendingCube,cubeFace=0,cubeTime=-100
 function reflectRoad(){
@@ -284,29 +366,88 @@ for(let i=0;i<(idx?idx.count:attr.count);i+=3)a.tri(V(i),V(i+1),V(i+2),o.materia
 remove.push(o)})
 for(let o of remove){o.removeFromParent();o.geometry.dispose()}
 a.end()}
-$('c').onpointerdown=e=>{if(state=='run'&&arena&&map){let r=ramps.find(r=>r.pin&&hypot(r.pin[0]-e.clientX,r.pin[1]-e.clientY)<16);if(r)padSpawn(r.id);return}if(state=='run'&&!map){dragX=e.clientX;$('c').setPointerCapture(e.pointerId)}}
+$('c').onpointerdown=e=>{if(state=='run'&&arena&&map){let r=ramps.slice().sort((a,b)=>hypot(a.pin[0]-e.clientX,a.pin[1]-e.clientY)-hypot(b.pin[0]-e.clientX,b.pin[1]-e.clientY)).find(r=>r.pin&&hypot(r.pin[0]-e.clientX,r.pin[1]-e.clientY)<16);if(r)padSpawn(r.id);return}if(state=='run'&&!map){dragX=e.clientX;$('c').setPointerCapture(e.pointerId)}}
 $('c').onpointermove=e=>{if(dragX!==null){look-=(e.clientX-dragX)*.008;dragX=e.clientX}}
 $('c').onlostpointercapture=()=>{dragX=null;look=0}
 
 
-function start(){if(!window.reliefReady)return;cleanTown();resetTape();selectedJump=0;points=chain=quiet=0;orbit=look=0;try{record=+localStorage.getItem('drift4')||0}catch{}document.activeElement.blur();
+function start(){clearTouch();if(!window.reliefReady)return;cleanTown();resetTape();selectedJump=0;points=chain=quiet=0;orbit=look=0;try{record=+localStorage.getItem('drift4')||0}catch{}document.activeElement.blur();
 try{if(!audio){audio=new AudioContext;osc=audio.createOscillator();volume=audio.createGain();volume.gain.value=0;osc.type='triangle';osc.connect(volume).connect(audio.destination);osc.start()}audio.resume()}catch{}
 path=routes[sel]||routes[0];len=path.len;if(!path.graphGrade)path.graphGrade=Array.from({length:Math.ceil(len/10)},(_,i)=>{let a=sample(i*10),b=sample(min(len,i*10+42));return clamp((elev(b.x,b.y)-elev(a.x,a.y))/42,-.22,.22)});clock=sel==4?0:-3;elapsed=penalty=progress=0;place();if(sel==4){me.x=59.9;me.y=-141;angle=me.a=-1.005}if(arena)padSpawn();marks=[];trace=[];fogPuffs=[];serial++;travel=0;map=false;keys={};bots=mode||sel==4?[]:colors.map((c,i)=>({s:[6,-6,0][i],off:[-1.6,-1.6,-1.6][i],c,v:0,...sample([6,-6,0][i],-1.6)}))
 for(let v of cars)restore(v);while(parts.length)dropPart(0);damageTimer=noticeTime=0;shattered=detached=0;setupStreet();state='run';$('menu').hidden=$('panel').hidden=true;$('play').hidden=false;street='';surface=true}
 $('start').onclick=start
-function dialog(title,desc,done=false){
-state=done?'done':'pause';keys={};$('panel').hidden=false;$('play').hidden=true
-$('panel').innerHTML='<h2>'+title+'</h2><p>'+desc+'</p>'+(done?'':'<button class=cta onclick="resume()">Pokračovat</button>')+'<button onclick="start()">Jet znovu</button><button onclick="menu()">Výběr trasy</button>'}
-function pause(){if(state=='run'){map=false;render();dialog('Pauza','Šipky / WASD · Mezerník pro ruční brzdu<br>T záznam · R návrat · M mapa · Z zvuk · C kamera<br>Táhni myší pro rozhlížení · B pohled zpět<br>F oprava auta · R návrat a oprava<br>Provoz je zapnutý podle volby v menu ve volné jízdě a v režimu Blbnutí.')}else if(state=='pause')resume()}
+function dialog(title,desc){
+state='pause';keys={};clearTouch();$('panel').hidden=false;$('play').hidden=true
+$('panel').innerHTML='<h2>'+title+'</h2><p>'+desc+'</p>'+qualities()+'<div class=actions>'+
+(touchUI?'<button onclick="resume();repair()">Opravit</button><button onclick="resume();recover()">Vrátit auto</button><button onclick="view=(view+1)%3;resume()">Kamera</button>':'')+
+(arena?'<button onclick="resume();padSpawn((selectedJump+1)%10)">Další rampa</button>':'')+
+'<button onclick="start()">Jet znovu</button><button onclick="menu()">Nabídka</button><button data-full>⛶ Obrazovka</button></div><button class=cta onclick="resume()">Pokračovat</button>'}
+function pause(){if(state=='run'){map=false;render();dialog('Pauza',touchUI?'Tahem vlevo řídíš. Pro couvání po zastavení znovu stiskni brzdu.':'Šipky / WASD · Mezerník ruční brzda<br>T záznam · R návrat · M mapa · Z zvuk · C kamera<br>Táhni myší pro rozhlížení · B pohled zpět<br>F oprava auta'+(arena?' · J další rampa':''))}else if(state=='pause')resume()}
+
 function resume(){state='run';$('panel').hidden=true;$('play').hidden=false}
 $('pause').onclick=pause
 let mute=false
 onkeydown=e=>{let k=e.key.toLowerCase();if(state==='film'){e.preventDefault();filmKey(k);return}if(state==='run'&&k==='t'&&!map&&!e.repeat){openReplay();return}keys[k]=true;if(e.repeat)return;if(state=='run'&&[' ','arrowup','arrowdown','arrowleft','arrowright'].includes(k))e.preventDefault();if(k=='escape'||k=='p')pause();if(arena&&state=='run'&&k=='j'){padSpawn((selectedJump+1)%10);return}if(arena&&map&&state=='run'&&/^[0-9]$/.test(k)){padSpawn((Number(k)+9)%10);return}if(k=='f'&&state=='run'&&!map)repair();if(k=='r'&&!map&&clock>=0)recover();if(k=='c')view=(view+1)%3;if(k=='z')mute=!mute;if(k=='m'&&state=='run')toggleMap();if(k=='enter'&&state=='menu'&&e.target.tagName!='BUTTON')start()}
 onkeyup=e=>keys[e.key.toLowerCase()]=false
-function toggleMap(){map=!map;keys={};if(map)overview()}
+function toggleMap(){clearTouch();map=!map;syncMap();keys={};if(map)overview()}
 $('atlas').onclick=toggleMap
 onblur=()=>{keys={};if(state=='run')pause()}
-for(let b of document.querySelectorAll('[data-k]')){b.onpointerdown=e=>{b.setPointerCapture(e.pointerId);keys[b.dataset.k]=true};b.onlostpointercapture=()=>keys[b.dataset.k]=false}
+let axisPointer=null,touchSteer=0,held=new Map(),mapShown=false
+function syncMap(){
+if(mapShown===map)return
+mapShown=map;$('rampList').hidden=!(touchUI&&arena&&map)
+if(!$('rampList').hidden)$('rampList').innerHTML=ramps.map(r=>'<button onclick="padSpawn('+r.id+')" class="'+(r.one?'flip':'')+'"><b>'+(r.id+1)+'</b>'+r.n+'</button>').join('');$('touch').hidden=map;$('review').hidden=map;$('atlas').textContent=map?'Zpět':'Mapa'
+}
+function pedals(){
+let set=new Set(held.values())
+for(let [k,id] of [['arrowup','gasPedal'],['arrowdown','stopPedal'],[' ','hand']]){
+keys[k]=set.has(k);$(id).classList.toggle('held',!!keys[k])
+}}
+function steerTo(x){
+touchSteer=Math.sign(x)*Math.pow(max(0,(abs(x)-.045)/.955),1.35)
+$('axis').style.setProperty('--pos',(50+36*x)+'%')
+}
+function clearTouch(){
+if(axisPointer!==null){axisPointer=null;steerTo(0)}
+if(held.size){held.clear();pedals()}
+}
+for(let id of ['axis','pedals','hand']){
+let el=$(id)
+function move(e){
+if(id==='axis'){
+if(e.pointerId!==axisPointer)return
+let r=el.getBoundingClientRect()
+steerTo(clamp((e.clientX-r.left-r.width/2)/(.36*r.width),-1,1))
+}else if(held.has(e.pointerId)){
+let r=el.getBoundingClientRect()
+let key=id==='hand'?' ':e.clientX<r.left+r.width/2?'arrowdown':'arrowup'
+if(held.get(e.pointerId)!==key){held.set(e.pointerId,key);pedals()}
+}}
+el.onpointerdown=e=>{
+if(state!=='run'||map||id==='axis'&&axisPointer!==null)return
+e.preventDefault();el.setPointerCapture(e.pointerId)
+if(id==='axis')axisPointer=e.pointerId
+else held.set(e.pointerId,null)
+move(e)}
+el.onpointermove=move
+el.onpointerup=el.onpointercancel=el.onlostpointercapture=e=>{
+if(e.pointerId===axisPointer){axisPointer=null;steerTo(0)}
+if(held.delete(e.pointerId))pedals()
+}
+el.oncontextmenu=e=>e.preventDefault()
+}
+document.addEventListener('visibilitychange',()=>{if(document.hidden){clearTouch();if(state==='run')pause()}})
+function mobileHUD(){
+let d=cars[0].damage,y=H-(W<510?66:51),x=W/2,g=me.v<-.2?'R':dyn.gear+1
+box(x-54,y-23,108,48,ink+'db',9)
+label(Math.round(speed*3.6),x-13,y-6,24,white,'center',900)
+label(g,x+32,y-6,19,hot,'center')
+label('km/h   ·   Škody '+d+' %',x,y+13,10,d>60?'#ff926b':white,'center')
+let msg=noticeTime>elapsed?notice:street
+if(arena){let r=closestJump();msg=elapsed<jumpUntil?jumpText:(r.one?'Převrácení':'Skok')+'  ·  '+Math.round(hypot(r.x-me.x,r.y-me.y))+' m'}
+if(msg){let w=min(W-218,190,20+msg.length*8);if(w>50){box(12,10,w,34,ink+'ce',7);label(msg.slice(0,Math.floor(w/7)),12+w/2,27,12,white,'center')}}
+}
+
 function finish(){
 let rank=1+bots.filter(b=>b.finish!==undefined).length,total=elapsed+penalty,key='gt-manual-'+[sel,wet,mode].join('-'),best=total
 try{best=min(total,+localStorage.getItem(key)||Infinity);localStorage.setItem(key,best)}catch{}
@@ -761,7 +902,7 @@ function tumble(dt,m,h){
 
 
 function drive(dt,m,D,road,items,n){
-let h=dyn,x=m.x,y=m.y,c=cos(m.a),s=sin(m.a),v=m.v,q=m.side,U=abs(v),hand=!!keys[' '],gas=!!(keys.w||keys.arrowup),brake=!!(keys.s||keys.arrowdown),steer=+(!!(keys.d||keys.arrowright))-+(!!(keys.a||keys.arrowleft))
+let h=dyn,x=m.x,y=m.y,c=cos(m.a),s=sin(m.a),v=m.v,q=m.side,U=abs(v),hand=!!keys[' '],gas=!!(keys.w||keys.arrowup),brake=!!(keys.s||keys.arrowdown),steer=axisPointer!==null?touchSteer:+(!!(keys.d||keys.arrowright))-+(!!(keys.a||keys.arrowleft))
 let cobble=square(x,y);if(cobble){surface=true;street='náměstí Svobody'}
 
 h.hit*=Math.exp(-5*dt)
@@ -2690,7 +2831,7 @@ function playbackRate(){
  return replayRate*(.24+.76*k*k*(3-2*k))
 }
 
-function openReplay(){
+function openReplay(){clearTouch();
 if(tape.length<3){notice='Nejdřív se rozjeď';noticeTime=elapsed+1;return}
 clip=tape.slice();clipStart=clip[0].t;replayTime=clipStart;replayRunning=true;replayView=3;replayRate=1;cutPlan()
 clip.live=snapshot();clip.all=new Set()
@@ -3271,7 +3412,7 @@ function wild(x,z,a){grassAhead(x,z,a);sweepField(x,z);groveLOD(x,z);
  for(let [key,t]of vergeTiles)if(abs(t.i-X)>3||abs(t.j-Z)>3){if(t.obj){scene.remove(t.obj);t.obj.geometry.dispose()}if(t.plants){t.plants.removeFromParent();t.plants.geometry.dispose()}vergeTiles.delete(key)}
  let todo=[]
  for(let i=X-3;i<=X+3;i++)for(let j=Z-3;j<=Z+3;j++){
- let key=i+','+j;if(vergeTiles.has(key)){let t=vergeTiles.get(key),dist=(i*24+12-x)**2+(j*24+12-z)**2;if(t.plants)t.plants.visible=dist<53*53;if(t.obj)t.obj.visible=dist<37*37;continue}
+ let key=i+','+j;if(vergeTiles.has(key)){let t=vergeTiles.get(key),dist=(i*24+12-x)**2+(j*24+12-z)**2;if(t.plants)t.plants.visible=dist<53*53;if(t.obj)t.obj.visible=quality!==0&&dist<37*37;continue}
  let dx=i*24+12-x,dz=j*24+12-z
  if(dx*dx+dz*dz>62*62)continue;todo.push([hypot(dx,dz)-.37*(dx*cos(a)+dz*sin(a)),key,i,j])}
  todo.sort((a,b)=>a[0]-b[0])
@@ -3390,7 +3531,7 @@ function develop(){
  lens={stage,target,ortho,u}
  }
  let {stage,target,ortho,u}=lens
- let scale=min(1,Math.sqrt(1920000/(W*H)))*adaptScale;target.setSize(Math.ceil(W*scale),Math.ceil(H*scale));u.px.value.set(1/target.width,1/target.height)
+ let scale=min(1,Math.sqrt(1920000/(W*H)))*adaptScale*[.60,.8,1][quality];target.setSize(Math.ceil(W*scale),Math.ceil(H*scale));u.px.value.set(1/target.width,1/target.height)
  cam.updateMatrixWorld()
  let dir=roadUniforms.sunVector.value,p=u.light.value
  let facing=cam.getWorldDirection(new T.Vector3).dot(dir)
@@ -3529,6 +3670,7 @@ function paintRadar(x,y){
 
 function three(){
 if(!renderer)init()
+renderer.shadowMap.enabled=sun.castShadow=quality!==0;
 sky.renderOrder=799;farGround.renderOrder=800;farGround.visible=true;lot.visible=arena;orbit+=wrap((keys.b?PI:look)-orbit)*.22;let {x,y:z}=me,a=angle+orbit,dx=cos(a),dz=sin(a),h=elev(x,z)
 if(cam.aspect!=W/H||renderer.domElement.clientWidth!=W||renderer.domElement.clientHeight!=H){renderer.setSize(W,H);cam.aspect=W/H}
 hills(x,z);stream(x,z,a)
@@ -3732,11 +3874,11 @@ if(text){let m=new T.MeshBasicMaterial({map:texture(512,64,g=>{g.fillStyle='#443
 let group=new T.Group;let kids=scene.children.slice(startIdx);scene.add(group);for(let o of kids)if(o.userData.special)mergeStatic(o);else group.add(o);mergeStatic(group)
 }
 
-function render(){
-if(map){overview();if(arena)return;box(W/2-90,H-62,180,36,ink,8);label(matchMedia('(pointer:coarse)').matches?'Mapa · Zpět':'M  ·  Zavřít mapu',W/2,H-44,14,white,'center');return}
+function render(){syncMap();
+if(map){overview();if(arena||touchUI)return;box(W/2-90,H-62,180,36,ink,8);label(matchMedia('(pointer:coarse)').matches?'Mapa · Zpět':'M  ·  Zavřít mapu',W/2,H-44,14,white,'center');return}
 ctx.clearRect(0,0,W,H);let x=me.x,y=me.y;three();
 if(wet){box(0,0,W,H,'#24476c12');for(let i=0;i<230;i++){let u=(i*787+clock*120)%W,v=(i*123+clock*750)%H;line([[u,v],[u+2,v+11]],'#def1ff65',1)}}
-if(arena)jumpHud();
+if(touchUI){mobileHUD();return}if(arena)jumpHud();
 let dmg=cars[0].damage
 if(dmg>0){
 let base=H-(matchMedia('(pointer:coarse)').matches?105:65)
@@ -3781,7 +3923,7 @@ function frame(t){tuneFrame(t-last);let dt=min(.08,(t-last)/1000);last=t
 if(state=="film")replayFrame(dt);if(state=='run'){if(!map)while(dt>0&&state=='run'){let d=min(dt,1/180);step(d);dt-=d}render();recordFrame()}
 if(volume){soundFX();volume.gain.value=state=='run'&&!map&&!mute?.045:0;}
 requestAnimationFrame(frame)}
-onresize=()=>{if(!window.reliefReady)return;W=c.width=innerWidth;H=c.height=innerHeight;if(state=='menu')overview();else render()}
+onresize=()=>{clearTouch();if(!window.reliefReady)return;W=c.width=innerWidth;H=c.height=innerHeight;if(state=='menu')overview();else render()}
 let launch=$('start'),titleStart=launch.innerHTML
 launch.disabled=true;launch.textContent='Načítám mapu a terén · 32 MB…'
 Promise.all([downloadDEM('outer.bin',5504),downloadDEM('inner.bin',2304),localPhoto.decode(),worldPhoto.decode()]).then(([a,b])=>{
