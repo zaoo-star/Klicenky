@@ -132,6 +132,18 @@
 #garageCards span{color:#c4d2da;font-size:13px;line-height:1.28}
 @media(max-height:520px){#garage{padding:8px}#garage header{font-size:18px;padding:0 6px 5px}#garageCards{gap:6px}#garageCards button{padding:6px 9px;gap:1px;font-size:14px}#garageCards svg{height:clamp(35px,14vh,68px)}#garageCards span{font-size:11px}#garageClose{height:29px}#garageOpen{font-size:12px;padding:6px 8px}}
 @media(max-width:520px){#garageCards{grid-template-columns:repeat(2,1fr)}#garageCards svg{height:60px}#garageOpen{font-size:12px}}
+
+#chartTools:not([hidden]){position:absolute;top:max(6px,env(safe-area-inset-top));left:max(8px,env(safe-area-inset-left));display:flex;gap:4px;z-index:4}
+#chartTools button{background:#102938f2;color:#fffefa;font-size:12px;font-weight:700;border-radius:8px;min-width:36px;height:36px;padding:0 10px;box-shadow:0 1px 5px #11273322}
+#chartTools button:hover,#chartTools button[aria-expanded=true]{background:#156c70}
+#chartTools #chartClear{color:#ffb580}
+#chartTools .zoom{font-size:21px;padding:0;color:#83f5d2}
+#play.atlasOpen #networkBadge,#play.atlasOpen #swap,#play.atlasOpen #review{display:none!important}
+#play.atlasOpen #atlas{background:#102938;color:#8effdf}
+#play.atlasOpen #unitList{left:10px;right:auto;top:48px}
+#play.atlasOpen #rampList{z-index:5}
+#play.atlasOpen #rampList:not([hidden]){display:grid}
+@media(max-width:550px){#chartTools button{font-size:11px;padding:0 6px;min-width:30px;height:33px}#chartClear{position:absolute;top:37px;left:0;white-space:nowrap}}
 #appbar{display:flex;justify-content:space-between;align-items:center}#appbar a{align-self:center!important}#installGame{color:#ffad86;padding:8px 12px;background:#213b47;border-radius:6px;font-size:13px;font-weight:bold}#howInstall{max-width:min(360px,92vw);max-height:92dvh;background:#10222b;color:white;border:0;border-radius:14px;padding:20px;touch-action:pan-y}#howInstall::backdrop{background:#07141edd}#howInstall img{width:50px;border-radius:11px;vertical-align:middle;margin-right:12px}#howInstall p{margin:14px auto;line-height:1.45}#howInstall button{padding:10px;width:100%}</style>
 <canvas id=road></canvas><canvas id=c></canvas><dialog id=garage aria-labelledby=garageTitle><header><strong id=garageTitle>Garáž</strong><button id=garageClose aria-label="Zavřít">×</button></header><div id=garageCards></div></dialog><section id=menu><div id=appbar><a href="/gamesky/" style="color:#ff9367;font:700 13px system-ui;text-decoration:none;align-self:start">← Gamesky</a><button id=installGame hidden>＋ Na plochu</button></div>
 <div class="tag logo">Jižní Morava &nbsp; / &nbsp; GT</div>
@@ -140,7 +152,8 @@
 <div id=opts><button id=weather></button><button id=density></button></div>
 <div id=graphics></div><div id=go><button data-full aria-label="Celá obrazovka">⛶</button><button class=cta id=start>Na start &nbsp; →</button></div><p id=hint>Otoč mobil na šířku · Řiď tahem levého palce</p>
 <p id=help>WASD / šipky · Mezerník ruční brzda · Po zastavení znovu S pro couvání<br>Bez ABS · Delší stisk brzdy může zablokovat kola<br>F oprava · R návrat · C kamera · M mapa · T záznam</p></section>
-<div id=film hidden><button id=freeze>Ⅱ</button><input id=scrub type=range min=0 step=0.01 value=0 aria-label="Čas záznamu"><button id=rate>0,5×</button><button id=shot>Kamera</button><button id=exitFilm>Zpět</button></div><div id=play hidden><div id=unitDock hidden><div id=unitMsg hidden></div><button id=unitJoin hidden></button></div><div id=unitList hidden></div><div id=networkBadge hidden></div><div id=toolRow><div id=serviceBar role=group aria-label="Pomoc s vozidlem">
+<div id=film hidden><button id=freeze>Ⅱ</button><input id=scrub type=range min=0 step=0.01 value=0 aria-label="Čas záznamu"><button id=rate>0,5×</button><button id=shot>Kamera</button><button id=exitFilm>Zpět</button></div><div id=play hidden><div id=chartTools hidden>
+<button class=zoom data-cmd=in aria-label="Přiblížit">+</button><button class=zoom data-cmd=out aria-label="Oddálit">−</button><button data-cmd=all>Okolí</button><button data-cmd=town>Město</button><button data-cmd=me>Já</button><button data-cmd=list id=chartList>Stanice</button><button hidden id=chartClear data-cmd=clear>Zrušit cíl</button></div><div id=unitDock hidden><div id=unitMsg hidden></div><button id=unitJoin hidden></button></div><div id=unitList hidden></div><div id=networkBadge hidden></div><div id=toolRow><div id=serviceBar role=group aria-label="Pomoc s vozidlem">
 <button id=fixCar type=button aria-label="Opravit" title="Opravit auto (F)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 5.7a6.3 6.3 0 0 1-7.9 8L6 21a2.3 2.3 0 0 1-3.2-3.3l7.2-7.2A6.3 6.3 0 0 1 18 2.6l-4.1 4.1 3 3z"/></svg></button>
 <button id=backRoad type=button aria-label="Vrátit na cestu" title="Vrátit na cestu (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20 8 4m12 16L16 4M12 5v2m0 4v2m0 4v3"/></svg></button>
 </div><button id=swap>Vrtulník</button><button id=review title="Zpomalit posledních 7,5 s (T)" aria-label="Záznam">↺</button><button id=atlas style="display:none">Mapa</button><button id=pause aria-label="Pauza">Ⅱ</button></div><div id=rampList hidden></div><div id=touch><div id=altKeys><button id=descend>↓ Dolů</button><button id=ascend>↑ Nahoru</button></div><div id=axis><i>‹</i><b>‖</b><i>›</i></div><button id=hand>Ruční brzda</button><div id=pedals><button id=stopPedal>Brzda</button><button id=gasPedal>Plyn</button></div></div></div><dialog id=howInstall><img src="./gt-180.png" alt=""><b>Bučovice GT na ploše</b><p id=installHelp></p><form method=dialog><button class=cta>Zavřít</button></form></dialog><script>{document.getElementById('installGame').hidden=!(navigator.maxTouchPoints||matchMedia('(pointer:coarse)').matches); let installOffer
@@ -233,7 +246,221 @@ $('rampsSwitch').onclick=()=>{arena=!arena;menu()}
 $('density').onclick=()=>{density=(density+1)%4;menu()}
 $('weather').onclick=()=>{lightMode=(lightMode+1)%4;wet=lightMode===2;menu()}
 
-function overview(){if(arena&&state!='menu'){lotMap();return}
+const chart={x:0,y:0,k:1,dirty:true,points:new Map,hits:[],list:false,stamp:0}
+let chartBase,chartShapes,chosenPoint=null
+function chartMin(){return max(.008,min(W-16,H-67)/21600)}
+function chartHome(mode){
+ let m=chart
+ m.x=mode==='me'?me.x:0;m.y=mode==='me'?me.y:mode==='town'?-106:0
+ m.k=mode==='all'?chartMin():mode==='town'?min(W/1510,(H-55)/1120):min(W/1330,(H-56)/810)
+ m.dirty=true;m.list=false;chartTools()
+}
+function chartTools(){
+ let open=map&&state==='run'
+ $('chartTools').hidden=!open
+ $('play').classList.toggle('atlasOpen',open)
+ $('chartList').textContent=arena?'Rampy':duty?'Výjezd':'Stanice'
+ $('chartList').hidden=!!flight
+ $('chartList').setAttribute('aria-expanded',String(chart.list))
+ $('rampList').hidden=!open||!arena||!chart.list
+ $('unitList').hidden=!open||arena||!!flight||!!duty||!chart.list
+ $('chartClear').hidden=!chosenPoint&&!navBase||!!duty
+}
+function chartZoom(f,x=W/2,y=H/2){
+ let m=chart,k=clamp(m.k*f,chartMin(),5)
+ m.x=clamp(m.x+(x-W/2)*(1/m.k-1/k),-10900,10900)
+ m.y=clamp(m.y+(y-H/2)*(1/m.k-1/k),-10900,10900)
+ m.k=k;m.dirty=true
+}
+function initChartShapes(){
+ let result=[]
+ function add(p,color,w,name){
+ let l=Infinity,r=-Infinity,b=-Infinity,t=Infinity,shape=new Path2D
+ for(let [x,y]of p){l=min(l,x);r=max(r,x);b=max(b,y);t=min(t,y);shape.lineTo(x,y)}
+ result.push({l,r,b,t,shape,color,w,name,p})
+ }
+ for(let [k,p]of land){
+ let c=({water:'#83c7df',forest:'#a1d2a3',wood:'#92c59c',residential:'#e4ded1',industrial:'#d6ced0',river:'#80bed6'})[k]
+ if(c)add(p,c,k==='river'?-1:0)
+ }
+ for(let [w,n,p]of roads)add(p,w>=5?'#ffcd76':w>=3.7?'#fffef7':'#ffffff',w,n)
+ return result
+}
+function paintChart(){
+ let m=chart,k=m.k,x=W/2-m.x*k,y=H/2-m.y*k
+ if(!chartBase)chartBase=document.createElement('canvas')
+ if(chartBase.width!==W||chartBase.height!==H){chartBase.width=W;chartBase.height=H;m.dirty=true}
+ if(!m.dirty)return
+ chartShapes??=initChartShapes()
+ let g=chartBase.getContext('2d',{alpha:false})
+ let L=(-x-30)/k,R=(W-x+30)/k,T0=(-y-30)/k,B=(H-y+30)/k
+ let show=chartShapes.filter(o=>o.l<=R&&o.r>=L&&o.b>=T0&&o.t<=B)
+ g.fillStyle='#eef0df';g.fillRect(0,0,W,H)
+ g.save();g.translate(x,y);g.scale(k,k)
+ g.fillStyle='#eef0df';g.fillRect(-11000,-11000,22000,22000)
+ for(let o of show)if(!o.w){g.fillStyle=o.color;g.fill(o.shape)}
+ else if(o.w<0){g.strokeStyle=o.color;g.lineWidth=max(3,1.3/k);g.stroke(o.shape)}
+ if(k>.21){
+ let visited=new Set()
+ g.fillStyle='#c2b9ae';g.strokeStyle='#ad9f93';g.lineWidth=.6/k;g.beginPath()
+ for(let i=tile(L);i<=tile(R);i++)for(let j=tile(T0);j<=tile(B);j++)for(let o of get(i,j)){
+ if(o.k!=='house'||o.down||visited.has(o)||o.u<L||o.x>R||o.v<T0||o.y>B)continue
+ visited.add(o)
+ g.moveTo(...o.p[0]);for(let a of o.p)g.lineTo(...a);g.closePath()
+ for(let ring of o.meta[6]||[]){g.moveTo(...ring[0]);for(let a of ring)g.lineTo(...a);g.closePath()}
+ }
+ g.fill('evenodd');if(k>.64)g.stroke()
+ }
+ g.lineCap='round';g.lineJoin='round'
+ let ways=show.filter(o=>o.w>0)
+ for(let edge of [true,false])for(let o of ways){
+ let major=o.w>=5,w=max(major?3.5:1.55,min(10,k*7),2*o.w*k)
+ g.lineWidth=(w+(edge?(major?1.7:1.15):0))/k
+ g.strokeStyle=edge?(major?'#c19862':'#a3aea6'):o.color
+ g.stroke(o.shape)
+ }
+ if(k<.09){g.lineWidth=1.6/k;g.setLineDash([6/k,5/k]);g.strokeStyle='#e9763f';g.beginPath();g.arc(0,0,10000,0,PI*2);g.stroke()}
+ g.restore()
+ m.labels=[]
+ function place(s,X,Y,sz,c){
+ let w=s.length*sz*.57+10
+ if(X<w/2+6||X>W-w/2-6||Y<55||Y>H-42||m.labels.some(([u,v,r])=>abs(u-X)<(r+w)/2&&abs(v-Y)<sz+13))return
+ m.labels.push([X,Y,w,s,sz,c]);return true
+ }
+ if(k<.8)for(let [n,X,Y]of towns)if(n&&n!=='Bučovice'||k<.16)place(n,x+X*k,y+Y*k,k<.1?11:14,'#33544e')
+ if(k>.38){
+ let done=new Set()
+ for(let o of ways)if(o.name&&!done.has(o.name)){
+ for(let i=1;i<o.p.length;i++){
+ let [a,b]=o.p[i-1],[u,v]=o.p[i]
+ if(hypot(a-u,b-v)*k<min(95,5*o.name.length))continue
+ if(place(o.name,x+(a+u)*k*.5,y+(b+v)*k*.5,11,'#627171')){done.add(o.name);break}
+ }
+ }}
+ m.dirty=false
+}
+function fullChart(){
+ let m=chart,now=performance.now()
+ if(!m.dirty&&now-m.stamp<70&&chartBase?.width===W&&chartBase.height===H)return
+ m.stamp=now;paintChart()
+ ctx.drawImage(chartBase,0,0);ctx.save()
+ let k=m.k,x=W/2-m.x*k,y=H/2-m.y*k,spots=[],tags=[]
+ m.hits=[]
+ const xy=(a,b)=>[x+a*k,y+b*k]
+ let dest=mapDestination(),[px,py]=xy(me.x,me.y)
+ if(dest){let [u,v]=xy(dest.x,dest.y);line([[px,py],[u,v]],'#f37832',2.5,[6,5])}
+ if(k>.34)for(let q of traffic){let [u,v]=xy(q.x,q.y);dot(u,v,2.4,'#748487')}
+ function mark(a,b,icon,name,color,kind,id,important=false){
+ let [X,Y]=xy(a,b),u=X,v=Y
+ if(u<0||u>W||v<0||v>H)return
+ if(k<.095&&kind==='site')return
+ let r=kind==='site'?9:12
+ let free=()=>!spots.some(([i,j,s])=>hypot(i-u,j-v)<r+s+3)
+ if(!free()){
+ if(!important)return
+ let found=false
+ for(let t=0;t<45;t++){
+ let d=26+Math.floor(t/10)*23
+ u=X+cos(t*2.4)*d;v=Y+sin(t*2.4)*d
+ if(u>12&&u<W-12&&v>45&&v<H-31&&free()){found=true;break}
+ }
+ if(!found)return
+ line([[X,Y],[u,v]],'#183140a1',1.45)
+ }
+ spots.push([u,v,r]);dot(u,v,r+2,'#fff');dot(u,v,r,color)
+ if(kind==='me'){
+ ctx.save();ctx.translate(u,v);ctx.rotate(me.a+PI/2);poly([[0,-9],[-6,7],[0,4],[6,7]],'#fff');ctx.restore()
+ }else label(icon,u,v,icon.length>1?10:13,'#fff','center',900)
+ m.hits.push({u,v,a,b,kind,id,name})
+ if(name)tags.push({name,u,v,r,color})
+ }
+ mark(me.x,me.y,'','Ty','#0e55af','me',0,true)
+ if(dest)mark(dest.x,dest.y,'!',duty?'Výjezd':dest.name,'#d94a19','target',0,true)
+ for(let [s,p]of convoy.peers){let no=Number(s.slice(1))+1;mark(p.x,p.y,''+no,'Hráč '+no,'#007d74','player',no,true)}
+ if(arena)for(let a of ramps)mark(a.x,a.y,''+(a.id+1),k>.43?a.n:'',a.one?'#067da2':'#df571c','ramp',a.id,true)
+ if(!arena)for(let i=1;i<4;i++){let p=depots[i];if(p!==dest)mark(p.x,p.y,p.tag,p.name,['','#165fc2','#ca3826','#008461'][i],'base',i,true)}
+ let namesById=['Lidl','Penny','COOP','Arkáda','Pošta','Nádraží','Autobusové nádraží','Gymnázium','ZŠ 710','ZŠ 711','Radnice']
+ for(let [a,b,id]of radarSites){
+ let n=namesById[id]||(id===32?'Zámek':'Kostel')
+ mark(a,b,({4:'✉',6:'B',33:'✝',5:'V'})[id]||n[0],n,id===0?'#174cac':id===1?'#bd3030':id>=32?'#805c96':'#596c7a','site',id)
+ }
+ if(k>.95)for(let [pt,[name]] of localFaces){
+ let [a,b]=pt.split(',').map(Number)
+ if(!namesById.includes(name)&&!['PENNY','Hasiči','Hotel Arkáda','Městský úřad','COOP TIP'].includes(name))mark(a,b,name[0],name,'#7c6151','site',-1)
+ }
+ let used=[]
+ for(let {name,u,v,r,color}of tags){
+ let w=12+name.length*6.8
+ for(let [X,Y]of [[u,v-r-13],[u,v+r+13],[u+r+5+w/2,v],[u-r-5-w/2,v]]){
+ if(X-w/2<3||X+w/2>W-4||Y<50||Y>H-42||used.some(([i,j,s])=>abs(i-X)<(w+s)/2+2&&abs(j-Y)<21)||spots.some(([i,j,s])=>abs(i-X)<w/2+s&&abs(j-Y)<9+s))continue
+ box(X-w/2,Y-9,w,18,'#fffef9ee',5);label(name,X,Y,11,color,'center',800);used.push([X,Y,w]);break
+ }
+ }
+ ctx.textAlign='center';ctx.textBaseline='middle';ctx.strokeStyle='#ffffffee';ctx.lineWidth=3.5
+ for(let [X,Y,w,s,sz,color] of m.labels){
+ if((X-w/2<140&&Y>H-76)||used.some(([i,j,r])=>abs(i-X)<(w+r)/2+3&&abs(j-Y)<21)||spots.some(([i,j,r])=>abs(i-X)<w/2+r+3&&abs(j-Y)<12+r))continue
+ ctx.font='700 '+sz+'px Segoe UI, sans-serif';ctx.strokeText(s,X,Y);ctx.fillStyle=color;ctx.fillText(s,X,Y)
+ }
+ let bar=[5000,2000,1000,500,200,100,50,20,10].find(d=>d*k<104)||10
+ box(10,H-61,max(74,bar*k+20),36,ink+'eb',7)
+ label(bar>=1000?bar/1000+' km':bar+' m',20,H-49,11,white)
+ box(20,H-39,bar*k,2,white)
+ ctx.restore()
+}
+function chartTouch(e){
+ let m=chart,pts=m.points,p=pts.get(e.pointerId),X=e.clientX,Y=e.clientY
+ if(e.type==='pointerdown'){
+ c.setPointerCapture(e.pointerId)
+ pts.set(e.pointerId,{x:X,y:Y,ox:X,oy:Y})
+ if(pts.size>1)for(let v of pts.values())v.moved=true
+ return
+ }
+ if(!p)return
+ if(e.type==='pointermove'){
+ if(hypot(X-p.ox,Y-p.oy)>5)p.moved=true
+ let other=[...pts.values()].find(q=>q!==p)
+ if(other){
+ let d=hypot(other.x-p.x,other.y-p.y)
+ if(d>3)chartZoom(hypot(other.x-X,other.y-Y)/d,(p.x+other.x)/2,(p.y+other.y)/2)
+ }
+ let scale=m.k*pts.size
+ m.x=clamp(m.x-(X-p.x)/scale,-10900,10900);m.y=clamp(m.y-(Y-p.y)/scale,-10900,10900);m.dirty=true;p.x=X;p.y=Y;return
+ }
+ pts.delete(e.pointerId)
+ if(e.type!=='pointerup'||p.moved)return
+ if(m.list){m.list=false;chartTools();return}
+ let hit=m.hits.filter(q=>hypot(q.u-X,q.v-Y)<17).sort((a,b)=>hypot(a.u-X,a.v-Y)-hypot(b.u-X,b.v-Y))[0]
+ if(hit?.kind==='ramp'){padSpawn(hit.id);return}
+ if(hit?.kind==='me'){chartHome('me');return}
+ if(duty)return
+ if(hit?.kind==='base'&&!flight){navBase=hit.id;chosenPoint=null;toggleMap();return}
+ if(hit?.kind==='target'){chosenPoint=null;navBase=0}
+ else{
+ let x=hit?.a??m.x+(X-W/2)/m.k,y=hit?.b??m.y+(Y-H/2)/m.k
+ if(abs(x)>10900||abs(y)>10900)return
+ navBase=0;chosenPoint={x,y,name:hit?.name||'Můj cíl',c:'#ffad43',tag:'!'}
+ }
+ chartTools();m.stamp=0
+}
+$('chartTools').onclick=e=>{
+ let b=e.target.closest('button');if(!b)return
+ let a=b.dataset.cmd
+ if(a==='in'||a==='out')chartZoom(a==='in'?1.65:1/1.65)
+ else if(a==='list'){
+ let p=mapDestination()
+ if(duty){if(p){chart.x=p.x;chart.y=p.y;chart.dirty=true}}
+ else chart.list=!chart.list
+ }else if(a==='clear'){chosenPoint=null;navBase=0;chart.stamp=0}
+ else chartHome(a)
+ chartTools();b.blur()
+}
+for(let event of ['pointerdown','pointermove','pointerup','pointercancel','lostpointercapture'])c.addEventListener(event,e=>{
+ if(!map||state!=='run')return
+ e.stopImmediatePropagation();chartTouch(e)
+},true)
+c.addEventListener('wheel',e=>{if(map&&state==='run'){e.preventDefault();chartZoom(Math.exp(clamp(-e.deltaY*.0025,-.6,.6)),e.clientX,e.clientY)}},{passive:false})
+
+function overview(){if(map&&state==='run'){fullChart();return}
 let rect=$('menu').getBoundingClientRect(),l=state=='menu'&&!rect.top?rect.width:0,h=state=='menu'&&rect.top?rect.top:H,w=W-l,x=l+w/2,y=h/2,z=min(w,h)/21900
 ctx.fillStyle='#e7e8d8';ctx.fillRect(0,0,W,H);ctx.save();ctx.translate(x,y);ctx.scale(z,z)
 for(let [k,p] of land)if(['forest','wood','water','residential','industrial'].includes(k))poly(p,k=='water'?'#86bfcb':k=='industrial'||k=='residential'?'#cecfc2':'#b3c9ad')
@@ -451,7 +678,11 @@ for(let i=0;i<(idx?idx.count:attr.count);i+=3)a.tri(V(i),V(i+1),V(i+2),o.materia
 remove.push(o)})
 for(let o of remove){o.removeFromParent();o.geometry.dispose()}
 a.end()}
-$('c').onpointerdown=e=>{if(state=='run'&&arena&&map){let r=ramps.slice().sort((a,b)=>hypot(a.pin[0]-e.clientX,a.pin[1]-e.clientY)-hypot(b.pin[0]-e.clientX,b.pin[1]-e.clientY)).find(r=>r.pin&&hypot(r.pin[0]-e.clientX,r.pin[1]-e.clientY)<16);if(r)padSpawn(r.id);return}if(state=='run'&&!map){dragX=e.clientX;$('c').setPointerCapture(e.pointerId)}}
+$('c').onpointerdown=e=>{
+ if(state==='run'&&!map&&chart.radar){
+ let [x,y,r]=chart.radar
+ if(hypot(x-e.clientX,y-e.clientY)<r){toggleMap();return}
+ }if(state=='run'&&!map){dragX=e.clientX;$('c').setPointerCapture(e.pointerId)}}
 $('c').onpointermove=e=>{if(dragX!==null){look-=(e.clientX-dragX)*.008;dragX=e.clientX}}
 $('c').onlostpointercapture=()=>{dragX=null;look=0}
 
@@ -459,7 +690,7 @@ $('c').onlostpointercapture=()=>{dragX=null;look=0}
 function start(){clearTouch();if(!window.reliefReady)return;cleanTown();resetTape();selectedJump=0;points=chain=quiet=0;orbit=look=0;try{record=+localStorage.getItem('drift4')||0}catch{}document.activeElement.blur();
 try{if(!audio){audio=new AudioContext;osc=audio.createOscillator();volume=audio.createGain();volume.gain.value=0;osc.type='triangle';osc.connect(volume).connect(audio.destination);osc.start()}audio.resume()}catch{}
 return convoy.begin(startLocal)}
-function startLocal(placeOnline){leaveUnit();useCar(chosenCar);changeVehicle(true);
+function startLocal(placeOnline){chosenPoint=null;leaveUnit();useCar(chosenCar);changeVehicle(true);
 path=routes[sel]||routes[0];len=path.len;if(!path.graphGrade)path.graphGrade=Array.from({length:Math.ceil(len/10)},(_,i)=>{let a=sample(i*10),b=sample(min(len,i*10+42));return clamp((elev(b.x,b.y)-elev(a.x,a.y))/42,-.22,.22)});clock=sel==4?0:-3;elapsed=penalty=progress=0;place();if(sel==4){me.x=59.9;me.y=-141;angle=me.a=-1.005}if(arena)padSpawn(0,true);if(placeOnline){Object.assign(me,placeOnline);angle=me.a}marks=[];trace=[];fogPuffs=[];serial++;travel=0;map=false;keys={};bots=mode||sel==4?[]:colors.map((c,i)=>({s:[6,-6,0][i],off:[-1.6,-1.6,-1.6][i],c,v:0,...sample([6,-6,0][i],-1.6)}))
 for(let v of cars)restore(v);while(parts.length)dropPart(0);damageTimer=noticeTime=0;shattered=detached=0;setupStreet();state='run';$('menu').hidden=$('panel').hidden=true;$('play').hidden=false;street='';surface=true}
 $('start').onclick=start
@@ -482,8 +713,8 @@ onblur=()=>{keys={};if(state=='run')pause()}
 let axisPointer=null,touchSteer=0,held=new Map(),mapShown=false
 function syncMap(){if(mapShown!==map)airControls();
 if(mapShown===map)return
-mapShown=map;$('rampList').hidden=!(touchUI&&arena&&map)
-if(!$('rampList').hidden)$('rampList').innerHTML=ramps.map(r=>'<button onclick="padSpawn('+r.id+')" class="'+(r.one?'flip':'')+'"><b>'+(r.id+1)+'</b>'+r.n+'</button>').join('');$('touch').hidden=map;$('review').hidden=map;$('atlas').textContent=map?'Zpět':'Mapa'
+mapShown=map;chart.points.clear();chart.list=false;dragX=null;look=0;if(map)chartHome('me');$('rampList').hidden=!(arena&&map)
+if(!$('rampList').hidden)$('rampList').innerHTML=ramps.map(r=>'<button onclick="padSpawn('+r.id+')" class="'+(r.one?'flip':'')+'"><b>'+(r.id+1)+'</b>'+r.n+'</button>').join('');$('touch').hidden=map;$('review').hidden=map;$('atlas').textContent=map?'Zpět':'Mapa';chartTools()
 }
 function pedals(){
 let set=new Set(held.values())
@@ -1179,7 +1410,7 @@ function engageUnit(){
  if(state!=='run'||flight||arena||map||speed>1.3)return
  if(duty){leaveUnit();useCar(chosenCar);resetTape();return}
  let k=closestBase();if(!k)return
- useCar(0);duty=k;navBase=0;lights=true;jobCount=0;nextJob=elapsed;resetTape();dutyCaption()
+ useCar(0);chosenPoint=null;duty=k;navBase=0;lights=true;jobCount=0;nextJob=elapsed;resetTape();dutyCaption()
 }
 function nextDispatch(){
  if(duty===1){
@@ -1293,9 +1524,9 @@ function dispatchSound(){
  if(on)alertTone.frequency.setTargetAtTime(elapsed%1<.5?590:785,audio.currentTime,.028)
  }
 }
-function mapDestination(){return duty?(job?.car||job):depots[navBase]}
+function mapDestination(){return duty?(job?.car||job):chosenPoint||depots[navBase]}
 function serviceRadar(pos,r){
- if(arena)return
+ if(arena&&!chosenPoint)return
  function marker(p,c,tag,edge){
  let [x,y]=pos(p.x,p.y),d=hypot(x,y)
  if(!edge&&d>r-8)return
@@ -1304,12 +1535,12 @@ function serviceRadar(pos,r){
  dot(x,y,8,ink);dot(x,y,6.6,c);label(tag,x,y+.5,10,ink,'center')
  }
  let dest=mapDestination()
- if(!duty)for(let st of depots.slice(1))if(st!==dest)marker(st,st.c,st.tag,false)
+ if(!arena&&!duty)for(let st of depots.slice(1))if(st!==dest)marker(st,st.c,st.tag,false)
  if(dest)marker(dest,duty?'#ffba3c':dest.c,duty?'!':dest.tag,true)
 }
 function serviceHud(){
  let dock=$('unitDock'),join=$('unitJoin'),msg=$('unitMsg'),chooser=$('unitList')
- chooser.hidden=!map||arena||!!flight||!!duty
+ chooser.hidden=!map||arena||!!flight||!!duty||!chart.list
  dock.hidden=!!(map||arena||flight||state!=='run')
  if(dock.hidden)return
  let k=closestBase(),dest=mapDestination(),d=dest?Math.round(gapTo(dest)):0
@@ -1331,7 +1562,7 @@ $('unitList').innerHTML=depots.slice(1).map((s,i)=>'<button data-base="'+(i+1)+'
 $('unitList').onclick=e=>{
  let id=+e.target.dataset.base;if(!id)return
  if(duty)return
- navBase=id;toggleMap()
+ chosenPoint=null;navBase=id;toggleMap()
 }
 
 
@@ -3201,7 +3432,7 @@ function cityRadar(compact){
  let x=me.x,y=me.y,scale=r/(compact?155:230)
  let c=cos(angle),s=sin(angle)
  const pos=(u,v)=>[((v-y)*c-(u-x)*s)*scale,-((u-x)*c+(v-y)*s)*scale]
- ctx.save();ctx.translate(X,Y)
+ chart.radar=[X,Y,r];ctx.save();ctx.translate(X,Y)
  dot(0,0,r+2,'#cedddd99');dot(0,0,r,'#0b202bec')
  ctx.beginPath();ctx.arc(0,0,r,0,7);ctx.clip()
  ctx.save();ctx.rotate(-angle-PI/2);ctx.scale(scale,scale);ctx.translate(-x,-y)
@@ -4804,7 +5035,7 @@ let group=new T.Group;let kids=scene.children.slice(startIdx);scene.add(group);f
 }
 
 function render(){syncMap();serviceHud();
-if(map){overview();if(arena||touchUI)return;box(W/2-90,H-62,180,36,ink,8);label(matchMedia('(pointer:coarse)').matches?'Mapa · Zpět':'M  ·  Zavřít mapu',W/2,H-44,14,white,'center');return}
+if(map){overview();return}
 ctx.clearRect(0,0,W,H);let x=me.x,y=me.y;three();
 if(wet){box(0,0,W,H,'#24476c12');for(let i=0;i<(quality?230:55);i++){let u=(i*787+clock*120)%W,v=(i*123+clock*750)%H;line([[u,v],[u+2,v+11]],'#def1ff65',1)}}
 convoy.tags();if(flight){airHud();return}if(touchUI){mobileHUD();return}if(arena)jumpHud();
