@@ -577,7 +577,7 @@ let turn=abs(wrap(sample(s+d+12).a-sample(s+d-3).a))
 target=min(target,sqrt((wet?.69:1)*(111/max(.05,turn)+(14+min(0,roadPitch)*19)*d)))}
 return target*.875}
 function place(){dyn=initMotion();me={...sample(progress,1.3),v:0,side:0,steer:0};angle=me.a;speed=0}
-function recover(){towRelease();if(state!="run")return;convoy.spawnGuard();changeVehicle(true);resetTape();restore(cars[0]);if(arena){padSpawn(closestJump().id);return}dyn=initMotion();if(state!='run')return;if(sel==4){let best=Infinity;for(let [w,n,p]of roads)for(let i=1;i<p.length;i++){let [d,t,a]=project(me.x,me.y,p[i-1],p[i]);if(d<best){best=d;me.next={x:p[i-1][0]*(1-t)+p[i][0]*t,y:p[i-1][1]*(1-t)+p[i][1]*t,a}}}if(cos(me.next.a-me.a)<0)me.next.a+=PI;me={...me.next,v:0,side:0,steer:0};angle=me.a;if(convoy.occupied(me.x,me.y))convoy.relocate(0)}else{place();penalty+=3}}
+function recover(){if(club.locked)return;towRelease();if(state!="run")return;convoy.spawnGuard();changeVehicle(true);resetTape();restore(cars[0]);if(arena){padSpawn(closestJump().id);return}dyn=initMotion();if(state!='run')return;if(sel==4){let best=Infinity;for(let [w,n,p]of roads)for(let i=1;i<p.length;i++){let [d,t,a]=project(me.x,me.y,p[i-1],p[i]);if(d<best){best=d;me.next={x:p[i-1][0]*(1-t)+p[i][0]*t,y:p[i-1][1]*(1-t)+p[i][1]*t,a}}}if(cos(me.next.a-me.a)<0)me.next.a+=PI;me={...me.next,v:0,side:0,steer:0};angle=me.a;if(convoy.occupied(me.x,me.y))convoy.relocate(0)}else{place();penalty+=3}}
 let audio,osc,volume,travel=0
 let arena=false,lot,points=0,chain=0,quiet=0,record=0,orbit=0,dragX=null,look=0,selectedJump=0,jumpText='',jumpUntil=0
 let ramps=[
@@ -802,7 +802,7 @@ $('pause').onclick=pause
 let mute=false
 try{mute=localStorage.getItem('gt-muted')==='1'}catch{}
 function toggleAudio(){mute=!mute;try{localStorage.setItem('gt-muted',+mute+'')}catch{};let b=$('muteGT');if(b)b.textContent=mute?'Zvuk vypnut':'Zvuk zapnut'}
-onkeydown=e=>{if($("garage").open)return;let k=e.key.toLowerCase();if(k==='g'&&!e.repeat&&state==='run'&&!map){e.preventDefault();openDriveGarage();return}if(state==='film'){e.preventDefault();filmKey(k);return}if(state==='run'&&k==='h'&&!e.repeat){changeVehicle();return}if(flight&&['t','f'].includes(k))return;if(state==='run'&&k==='t'&&!map&&!e.repeat){openReplay();return}keys[k]=true;if(e.repeat)return;if(state=='run'&&[' ','arrowup','arrowdown','arrowleft','arrowright'].includes(k))e.preventDefault();if(k=='escape'||k=='p')pause();if(arena&&state=='run'&&k=='j'){padSpawn((selectedJump+1)%10);return}if(arena&&map&&state=='run'&&/^[0-9]$/.test(k)){padSpawn((Number(k)+9)%10);return}if(k=='f'&&state=='run'&&!map)repair();if(k=='r'&&!map&&clock>=0)recover();if(k=='c')nextView();if(k=='z')toggleAudio();if(k=='m'&&state=='run')toggleMap();if(k=='enter'&&state=='menu'&&e.target.tagName!='BUTTON')start()}
+onkeydown=e=>{if(club.key(e))return;if($("garage").open)return;let k=e.key.toLowerCase();if(k==='g'&&!e.repeat&&state==='run'&&!map){e.preventDefault();openDriveGarage();return}if(state==='film'){e.preventDefault();filmKey(k);return}if(state==='run'&&k==='h'&&!e.repeat){changeVehicle();return}if(flight&&['t','f'].includes(k))return;if(state==='run'&&k==='t'&&!map&&!e.repeat){openReplay();return}keys[k]=true;if(e.repeat)return;if(state=='run'&&[' ','arrowup','arrowdown','arrowleft','arrowright'].includes(k))e.preventDefault();if(k=='escape'||k=='p')pause();if(arena&&state=='run'&&k=='j'){padSpawn((selectedJump+1)%10);return}if(arena&&map&&state=='run'&&/^[0-9]$/.test(k)){padSpawn((Number(k)+9)%10);return}if(k=='f'&&state=='run'&&!map)repair();if(k=='r'&&!map&&clock>=0)recover();if(k=='c')nextView();if(k=='z')toggleAudio();if(k=='m'&&state=='run')toggleMap();if(k=='enter'&&state=='menu'&&e.target.tagName!='BUTTON')start()}
 onkeyup=e=>keys[e.key.toLowerCase()]=false
 function toggleMap(){clearTouch();map=!map;syncMap();serviceHud();keys={};if(map)overview()}
 $('atlas').onclick=toggleMap
@@ -1583,7 +1583,7 @@ function leaveUnit(){incident=0;
  $('swap').removeAttribute('aria-pressed');$('swap').title='Vrtulník (H)'
  airControls()
 }
-function engageUnit(){if(towSlot>=0)return;
+function engageUnit(){if(club.locked)return;if(towSlot>=0)return;
  if(state!=='run'||flight||arena||map||speed>1.3)return
  if(duty){leaveUnit();useCar(chosenCar);resetTape();return}
  let k=closestBase();if(!k)return
@@ -1611,11 +1611,11 @@ function nextDispatch(){
  }
 }
 function completeJob(won){
- dropJob();if(won)jobCount++
+ dropJob();if(won){jobCount++;club.reward(450)}
  radio(won?['','Řidič zastaven','Uhašeno','Pacient ošetřen'][duty]+'  ·  '+jobCount:'Auto ujelo',3)
  nextJob=elapsed+3.1
 }
-function serviceTick(dt){
+function serviceTick(dt){if(club.police)return;
  if(!duty||teamTick(dt))return
  if(!job){if(elapsed>=nextJob)nextDispatch();return}
  if(job.car){
@@ -1627,7 +1627,7 @@ function serviceTick(dt){
  p.pullOver=lights&&(job.hold>=2.95||p.pullOver&&d<27)
  if(p.pullOver&&d<21&&speed<2&&hypot(p.wx||0,p.wy||0)<1.5&&p.v<1.6)completeJob(true)
  }else{
- job.hold=gapTo(job)<12&&speed<1.25?job.hold+dt:0
+ job.hold=gapTo(job)<12&&speed<1.25&&(duty!==2||club.spray)?job.hold+dt:0
  if(job.hold>=3)completeJob(true)
  }
 }
@@ -1811,7 +1811,7 @@ function drawRoute(dest,pos,mini){
  line(path,mini?'#52ffe0':'#006fd2',mini?3:4)
 }
 
-function mapDestination(){return duty?(job?.car||job):chosenPoint||depots[navBase]}
+function mapDestination(){return club.goal||(duty?(job?.car||job):chosenPoint||depots[navBase])}
 function serviceRadar(pos,r){
  if(arena&&!chosenPoint)return
  function marker(p,c,tag,edge){
@@ -2043,6 +2043,7 @@ p.x+=(x-p.x)*min(1,dt*11);p.y+=(y-p.y)*min(1,dt*11)
 p.a+=clamp(wrap(atan2(b-p.y,a-p.x)-p.a),-dt*1.88,dt*1.88)}
 function driverStep(dt){serviceTick(dt);
 if(repairDelay>0)repairDelay-=dt
+if(club.fleet(dt)){partStep(dt);return}
 if(trafficTimer<=0){trafficTimer=.52;populate(false)}
 trafficTimer-=dt;driverClock-=dt
 if(driverClock<=0){driverClock=.106;thinkDrivers()}
@@ -2093,7 +2094,7 @@ if(abs(l)*impulse>13&&!dyn.tip&&!dyn.air){dyn.tip=.01;dyn.spin=Math.sign(l)*min(
 }}
 function getModel(p){
 if(!p.model&&scene){p.model=pool.pop()||civilian();restore(p.model);let colors=[0x295278,0x861f2b,0xeee9da,0x9ca7ae,0x243038,0x30574d,0xc0c1c6,0xc99742]
-p.model.paint.color.set(colors[Math.floor(rnd()*colors.length)])}
+p.model.paint.color.set(colors[p.tint??Math.floor(rnd()*colors.length)])}
 return p.model}
 function drawDrivers(){
 for(let list of [traffic,parked])for(let p of list){
@@ -2501,7 +2502,7 @@ for(let {o,base}of v.panels){let a=o.geometry.attributes.position;a.array.set(ba
 for(let p of v.windows){p.o.visible=true;p.o.material=p.glass;p.level=0}
 for(let b of v.bump){b.visible=true;b.rotation.set(0,0,0);b.position.y=.338}
 for(let o of v.extras){o.removeFromParent();o.geometry.dispose();o.material.dispose()}v.extras=[]}
-function repair(){towRelease();let frame=cars[0].frame
+function repair(){if(club.locked)return;towRelease();let frame=cars[0].frame
 if(frame?.pinned){me.x+=sin(me.a)*frame.side*frame.bend*1.14;me.y-=cos(me.a)*frame.side*frame.bend*1.14;dyn.yaw=0}
 convoy.spawnGuard();restore(cars[0]);for(let wheel of dyn.wheels){wheel.rim=undefined;wheel.lateralFlex=undefined;wheel.travelSpeed=0;wheel.impact=0;wheel.offset=0;wheel.compression=0}dyn.roadPitch=dyn.roadRoll=0;notice='Auto opraveno';noticeTime=elapsed+1.6;dyn.hit=0}
 function crackMaterial(){
@@ -2541,7 +2542,7 @@ for(let i=0;i<min(16,power);i++)fragment(q,dx,dy,'chip',power,null,i%3?v.paint.c
 }
 if(v===cars[0]){notice=power>9.6?'Silný náraz':power>4?'Náraz':'Odřená karoserie';noticeTime=elapsed+1.3}
 }
-function hitCar(dx,dy,force,lever=0,roof=false){
+function hitCar(dx,dy,force,lever=0,roof=false){if(force>1.38)club.impact(dx,dy,force)
 if(!cars.length||force<1.38)return
 let jolt=min(6,force*.29)
 dyn.kickX=(dyn.kickX||0)+dx*jolt;dyn.kickZ=(dyn.kickZ||0)+dy*jolt
@@ -2639,7 +2640,7 @@ function airControls(){
  $('gasPedal').textContent=flight?'Vpřed':'Plyn'
  if(aircraft)aircraft.visible=!!flight;dutyCaption()
 }
-function changeVehicle(reset=false){if(!reset&&towSlot>=0)return;if(!reset&&duty){beacon();return}
+function changeVehicle(reset=false){if(!reset&&club.locked)return;if(!reset&&towSlot>=0)return;if(!reset&&duty){beacon();return}
  if(!reset&&(state!=='run'||arena||map))return
  if(!reset&&flight&&((flight.damage>=100&&dyn.lift>0)||dyn.lift>.12&&abs(flight.vz)<.01&&speed<.5&&airFloor(me.x,me.y,elev(me.x,me.y))>elev(me.x,me.y)+.5)){recover();return}
  if(!reset&&flight&&(dyn.lift>.12||speed>1.8)){notice='Nejdřív přistaň a zastav';noticeTime=elapsed+2;return}
@@ -2702,7 +2703,7 @@ function airHud(){
 
 
 function step(dt){
-clock+=dt;if(clock<0)return;elapsed+=dt;if(flight){airStep(dt);return}
+clock+=dt;if(clock<0)return;elapsed+=dt;if(club.ride(dt))return;if(flight){airStep(dt);return}
 let m=me,x=m.x,y=m.y,items=get(tile(x),tile(y)),D=Infinity,road
 for(let o of items)if(o.w){let d=project(x,y,...o.p)[0]-o.w;if(d<D){D=d;road=o}}
 surface=D<0;street=D<6?road.n:''
@@ -4022,7 +4023,7 @@ function applyDriveSelection(){
  }
  applyGarageParts()
 }
-function openDriveGarage(){
+function openDriveGarage(){if(club.locked)return;
  if(state!=='run'||map||$('garage').open)return
  clearTouch();keys={};dragX=null;state='garage'
  let note=$('garageNote')
@@ -4098,8 +4099,8 @@ function dress(v){
 
 let incident=0,finishedAt=0,towSlot=-1,towUser='',towToken=0,towSince=0,hauled=false
 function teamTick(dt){
- let group=[...convoy.peers].filter(([,p])=>p.team&&p.unit&&!p.ramps&&performance.now()-p.time<10500)
- if(!group.some(([,p])=>p.unit!==duty)||convoy.slot<0){
+ let group=[...convoy.peers].filter(([,p])=>p.team&&p.unit&&!p.club?.event&&!p.ramps&&performance.now()-p.time<10500)
+ if(!group.some(([,p])=>p.unit!==duty||duty===2)||convoy.slot<0){
  if(incident){dropJob();nextJob=elapsed;incident=0}
  return false
  }
@@ -4112,13 +4113,13 @@ function teamTick(dt){
  let [x,y,name]=callSites[target-1];job={x,y,name,hold:0,team:true}
  }
  if(!job.done){
- job.hold=gapTo(job)<18&&speed<1.25?job.hold+dt:0
+ job.hold=gapTo(job)<18&&speed<1.25&&(duty!==2||club.spray)?job.hold+dt:0
  if(job.hold>=3)job.done=true
  }
  let count=+!!job.done+group.filter(([,p])=>p.incident===target&&p.doneTeam).length
  let n=group.length+1
  if(count===n){
- if(!finishedAt){finishedAt=elapsed;jobCount++}
+ if(!finishedAt){finishedAt=elapsed;jobCount++;club.reward(650)}
  radio('Společný zásah dokončen · '+jobCount,.4)
  if(leader&&elapsed-finishedAt>4){incident=target%callSites.length+1;dropJob()}
  }else{
@@ -4137,19 +4138,15 @@ function towPaired(p){return p?.link===convoy.slot&&p.token===towToken&&towToken
 function towStep(dt){
  if(towSlot<0)return false
  let p=towPeer(),truck=activeCar===10
- if(!towReady(p)||towUser!==p.u||duty||flight||arena||convoy.slot<0||gapTo(p)>16||(!truck&&!cars[0]?.damage)||!towPaired(p)&&(hauled||!truck||elapsed-towSince>16)){
+ if(p&&hauled&&gapTo(p)>12){club.snap();return false}
+ if(club.locked||!towReady(p)||towUser!==p.u||duty||flight||arena||convoy.slot<0||gapTo(p)>16||(!truck&&!cars[0]?.damage)||!towPaired(p)&&(hauled||!truck||elapsed-towSince>16)){
  towRelease();return false
  }
  if(!towPaired(p))return false
  hauled=true
- if(truck)return false
+ if(truck){club.tension(p,dt);return false}
  if(p.ride!==10){towRelease();return false}
- let q=p.pose||p,d=activeCar===9?7.34:6.1
- let X=q.x-d*cos(q.a),Y=q.y-d*sin(q.a)
- let t=min(1,dt*15)
- me.x+=(X-me.x)*t;me.y+=(Y-me.y)*t;me.a+=wrap(q.a-me.a)*t;angle=me.a
- me.v=me.side=speed=dyn.yaw=dyn.tip=dyn.roll=dyn.tiltX=0;dyn.lift=.12;dyn.pitch=.075;dyn.air=dyn.rolling=false
- return true
+ return club.pull(p,dt)
 }
 function towUI(){
  let b=$('towAction')
@@ -4177,7 +4174,7 @@ function netExtra(){
 }
 function teamFields(a){
  let valid=(i,l,h,d=0)=>Number.isInteger(a[i])&&a[i]>=l&&a[i]<=h?a[i]:d
- return {team:a.length===17,incident:valid(11,1,callSites.length),doneTeam:a[12]===1,broken:a[13]===1,link:valid(14,0,11,-1),token:valid(15,1,999999),paintId:valid(16,0,7)}
+ return {team:a.length===17,incident:valid(11,1,callSites.length),doneTeam:a[12]===1,broken:a[13]===1,link:valid(14,0,31,-1),token:valid(15,1,999999),paintId:valid(16,0,7)}
 }
 
 let cabin=false,rearView,rearCanvas,lastRear=-1000
@@ -4187,7 +4184,7 @@ function nextView(){
  else if(view===2){cabin=true;view=0;lastRear=-1000}
  else view++
 }
-function insideCab(){return cabin&&!flight&&state==='run'&&!keys.b}
+function insideCab(){if(club.passenger)return false;return cabin&&!flight&&state==='run'&&!keys.b}
 function eye(){
  let v=cars[0],id=activeCar
  let height=[1.29,1.16,1.39,1.31,1.33,1.21,1.74,2.18,2.49,2.17,1.92][id]
@@ -5545,7 +5542,7 @@ let rw=Math.ceil(W*ratio),rh=Math.ceil(H*ratio)
 if(renderer.domElement.width!==rw||renderer.domElement.height!==rh||lastScreenWidth!==W||lastScreenHeight!==H){
  renderer.setSize(rw,rh,false);renderer.domElement.style.width=W+'px';renderer.domElement.style.height=H+'px';cam.aspect=W/H;lastScreenWidth=W;lastScreenHeight=H}
 if(quality)hills(x,z);stream(x,z,a)
-destructionFrame();rubbleFrame();refreshRails();mist();carsFrame();drawDrivers();convoy.draw();sceneDuty()
+destructionFrame();rubbleFrame();refreshRails();mist();carsFrame();drawDrivers();convoy.draw();sceneDuty();club.world()
 if(aircraft)aircraft.visible=!!flight
 if(flight){
  if(!aircraft){aircraft=makeChopper();scene.add(aircraft)}
@@ -5711,7 +5708,7 @@ block(g,0,2.62,0,.71,.78,.05,new T.MeshBasicMaterial({map:texture(128,128,g=>{g.
 let group=new T.Group;let kids=scene.children.slice(startIdx);scene.add(group);for(let o of kids)if(o.userData.special)mergeStatic(o);else group.add(o);mergeStatic(group)
 }
 
-function render(){if(garagePending&&state==="run")applyDriveSelection();syncMap();serviceHud();towUI();
+function render(){club.tick();if(garagePending&&state==="run")applyDriveSelection();syncMap();serviceHud();towUI();
 if(map){overview();return}
 ctx.clearRect(0,0,W,H);let x=me.x,y=me.y;three();
 if(lightMode===2){box(0,0,W,H,'#24476c12');for(let i=0;i<(quality?230:55);i++){let u=(i*787+clock*120)%W,v=(i*123+clock*750)%H;line([[u,v],[u+2,v+11]],'#def1ff65',1)}}
@@ -5774,6 +5771,398 @@ for(let [p,...m] of buildings){
 
 regional=a;central=b;window.reliefReady=true;launch.disabled=false;launch.innerHTML=titleStart;menuInit()
 }).catch(e=>{console.error(e);launch.textContent='Chyba terénu · použij aktuální Chrome'})
+const club=(()=>{
+const clean=(s,n=16)=>typeof s==='string'?s.replace(/[^\p{L}\p{N} .!?+_-]/gu,'').trim().slice(0,n):''
+let cfg={}
+try{cfg=JSON.parse(localStorage.gtClub)||{}}catch{}
+const codeOf=s=>/^[A-Z0-9]{8}$/.test(s)?s:'BUCOVICE',rand=()=>crypto.getRandomValues(new Uint32Array(1))[0].toString(36).toUpperCase().padStart(7,'0')
+let code=codeOf(location.hash.slice(1).toUpperCase()),cash=+cfg.cash||0,dlg,toast,sprayBtn,info,notice='',until=0,logs=[],msg,signal,pass,home,event,goal,mark=0,fire=false,police=false,helper=false
+const now=()=>convoy.now(),seat=()=>convoy.slot,peers=()=>convoy.peers,peer=id=>peers().get('s'+id)
+function save(){try{localStorage.gtClub=JSON.stringify({...cfg,cash})}catch{}}
+function name(k,q){return q.club?.nick||'Hráč '+(+k.slice(1)+1)}
+function say(t){notice=t;until=performance.now()+3500;logs.unshift(t);logs.length=min(6,logs.length);if(dlg?.open)$('clog').textContent=logs.join('\n')}
+function reward(n){cash+=n;save();say('Odměna +'+n+' GT  ·  Účet '+cash+' GT')}
+function btn(parent,title,action){
+ let b=document.createElement('button');b.type='button';b.textContent=title;b.onclick=action;parent.append(b);return b
+}
+function init(){
+ let style=document.createElement('style');style.textContent=`
+#clubPanel{border:1px solid #40636c;border-radius:17px;color:#efffff;background:#10252e;width:min(510px,90vw);max-height:86dvh;overflow:auto;padding:16px;box-sizing:border-box;font:600 14px/1.45 system-ui;text-align:left;touch-action:pan-y;overscroll-behavior:contain}
+#clubPanel::backdrop{background:#031018a6}#clubPanel section{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:9px 0}
+#clubPanel button,#clubOpen,#sprayGT,#clubPanel input{position:static;width:auto;height:auto;min-width:0;background:#23434f;border:0;border-radius:8px;color:#f1fffd;font:bold 13px system-ui;padding:9px;touch-action:manipulation;cursor:pointer}
+#clubPanel input{background:#08191f;user-select:text;cursor:text;max-width:90%;font-size:16px}
+#clubPanel button:hover,#clubPanel button:focus,#clubPanel .go,#sprayGT{background:#8ff2d7;color:#10242f}
+#clubPanel h3{margin:12px 0 4px;color:#ffaf74;font-size:14px}#clog{font-size:12px;white-space:pre-line;overflow-wrap:anywhere;color:#90f3d9}
+#ccolor{width:44px!important;height:38px!important;padding:4px!important}#clubPanel #cx{position:sticky;top:0;z-index:3}#networkBadge{pointer-events:auto!important;cursor:pointer;z-index:9}#clubOpen{padding:9px 6px;color:#97f4d8}
+#clubMsg,#sprayGT{position:fixed;z-index:12;left:50%;transform:translateX(-50%);top:9px}
+#clubMsg{pointer-events:none;white-space:pre-line;text-align:center;max-width:45vw;color:#e3fff7;background:#0d202ce8;border-radius:8px;font:bold 13px system-ui;padding:6px 10px;overflow-wrap:anywhere}
+#clubMsg:empty,#sprayGT[hidden]{display:none}#sprayGT{top:26%;touch-action:none}
+`;document.head.append(style)
+ dlg=document.createElement('dialog');dlg.id='clubPanel';toast=document.createElement('div');toast.id='clubMsg'
+ document.body.append(dlg,toast)
+ let b=btn($('rideChoice'),code==='BUCOVICE'?'Parta':'Parta •',open);b.id='clubOpen';$('network').before(b)
+ let badge=$('networkBadge');badge.onclick=open;badge.title='Parta a chat (P)'
+ sprayBtn=btn(document.body,'Drž pro hašení',()=>{});sprayBtn.id='sprayGT';sprayBtn.hidden=true
+ sprayBtn.onpointerdown=e=>{sprayBtn.setPointerCapture(e.pointerId);fire=true}
+ sprayBtn.onpointerup=sprayBtn.onlostpointercapture=()=>fire=false
+ dlg.onclose=()=>{if($('cnick'))profile();keys={}}
+}
+function profile(){
+ cfg.nick=clean($('cnick').value);cfg.plate=clean($('cplate').value,8).toUpperCase();cfg.color=$('ccolor').value;save()
+}
+function roomSet(s){
+ if(!/^[A-Z0-9]{8}$/.test(s)){say('Kód má 8 znaků A–Z a 0–9');return}
+ code=s;location.hash=s==='BUCOVICE'?'':s;$('rcode').value=s;$('clubOpen').textContent=s==='BUCOVICE'?'Parta':'Parta •'
+ if($('network').getAttribute('aria-pressed')==='false')$('network').click()
+ say(s==='BUCOVICE'?'Veřejná jízda':'Místnost '+s+' · Připojíš se při startu')
+}
+function open(){
+ if(dlg.open)return
+ clearTouch();keys={}
+ let online=seat()>=0
+ dlg.innerHTML=`<button style="float:right" id="cx">Hotovo ×</button><strong style="font-size:19px">Parta · ${cash} GT</strong>
+ <section><input id="cnick" size="13" maxlength="16" placeholder="Přezdívka"><input id="cplate" maxlength="8" size="8" placeholder="SPZ"><input type="color" aria-label="Barva jména" id="ccolor"></section>
+ <section id="croom"><input id="rcode" size="9" maxlength="8" aria-label="Kód místnosti"></section>
+ <div id="clog"></div><div id="clive"></div>`
+ $('cx').onclick=()=>dlg.close();$('cnick').value=cfg.nick||'';$('cplate').value=cfg.plate||'';$('ccolor').value=cfg.color||'#76ffdc'
+ $('rcode').value=code;$('rcode').readOnly=online;$('clog').textContent=logs.join('\n')
+ let r=$('croom'),input=()=>$('rcode').value.trim().toUpperCase()
+ if(!online){
+ btn(r,'Použít kód',()=>roomSet(input()));btn(r,'Nová soukromá',()=>roomSet(rand().slice(2)+rand().slice(-3)));btn(r,'Veřejná',()=>roomSet('BUCOVICE'))
+ }
+ btn(r,'Kopírovat pozvánku',async()=>{if(!online)roomSet(input());if(input()!==code)return
+ let url=location.origin+location.pathname+'#'+code
+ try{await navigator.clipboard.writeText(url);say('Pozvánka zkopírována · '+code)}catch{let t=document.createElement('input');r.append(t);t.value=url;t.select()}})
+ if(!online){$('clive').textContent='BUCOVICE je veřejná jízda. Pro jízdu s přáteli vytvoř místnost a pošli jim odkaz. Během hry klepni na Online nebo stiskni P.'}
+ else{
+ $('clive').innerHTML='<section id="ctalk"><input id="ctxt" placeholder="Zpráva partě" maxlength="64" size="18"></section><section id="cquick"></section><h3>Společná jízda</h3><div id="cstatus"></div><section id="cevent"></section><h3>Řidiči poblíž i na mapě</h3><section id="clist"></section>'
+ let send=t=>{if(clean(t,64)){msg=[now(),clean(t,64)];say('Já · '+msg[1]);$('ctxt').value=''}}
+ btn($('ctalk'),'Odeslat',()=>send($('ctxt').value)).className='go'
+ $('ctxt').onkeydown=e=>{if(e.key==='Enter')send(e.target.value)}
+ for(let t of ['Počkej!','Jedeme!','Potřebuji odtah'])btn($('cquick'),t,()=>send(t))
+ for(let i of [1,2])btn($('cquick'),i===1?'Klakson · K':'Dálky · L',()=>beep(i))
+ refresh(true)
+ }
+ dlg.showModal()
+}
+function key(e){
+ if(dlg.open){e.stopPropagation();return true}
+ if(state!=='run'||map||$('garage').open)return false
+ let k=e.key.toLowerCase()
+ if(k==='p'||k==='k'||k==='l'){if(!e.repeat)k==='p'?open():beep(k==='k'?1:2);return true}
+ return false
+}
+function horn(d){
+ if(!audio||mute||d>95)return
+ for(let f of [350,440]){let o=audio.createOscillator(),v=audio.createGain();o.type='sawtooth';o.frequency.value=f;v.gain.value=.036/(1+d*.1);v.gain.exponentialRampToValueAtTime(.0001,audio.currentTime+.46);o.connect(v);v.connect(audio.destination);o.start();o.stop(audio.currentTime+.5)}
+}
+function beep(i){signal=[now(),i];if(i===1)horn(0);else say('Bliknutí dálkovými světly')}
+const modes=['','Závod','Demolition derby','Policejní honička','Sraz u Lidlu']
+let stamp='',stampTime=0,grid,catchTime=0,paid=false
+function activity(mode,other){
+ if(pass||flight||towSlot>=0||duty||arena){say('Použij civilní auto ve volné jízdě');return}
+ if(mode===1&&!other&&(!chosenPoint&&!grid||!chosenPoint||hypot((grid||me).x-chosenPoint.x,(grid||me).y-chosenPoint.y)<45)){say('Označ na mapě cíl vzdálený alespoň 45 m');return}
+ let origin=mode===4?{x:34,y:88}:mode===1&&grid?grid:me
+ event=other?{...other,role:mode===3?1:0,finish:0,start:0,out:0}:{mode,id:rand(),host:seat(),x:origin.x,y:origin.y,X:chosenPoint?.x||0,Y:chosenPoint?.y||0,start:0,role:0,out:0,finish:0}
+ grid=null;paid=false;catchTime=0;stamp='';dlg.close();say(modes[mode]+' · '+(mode===4?'Sraz na parkovišti':'Dostaň se na start'))
+}
+function quit(){if(police){leaveUnit();useCar(chosenCar);police=false}event=goal=null;stamp='';catchTime=0}
+function group(){
+ let g=[{id:seat(),e:event,p:me,label:cfg.nick||'Já'}]
+ for(let [k,p] of peers())if(p.club?.event?.id===event.id&&p.club.event.host===event.host)g.push({id:+k.slice(1),e:p.club.event,p,label:name(k,p)})
+ return g
+}
+function refresh(force=false){
+ if(!$('cevent'))return
+ let hash=[...peers()].map(([k,q])=>[k,q.club?.nick,q.club?.event?.id,q.club?.event?.start,q.club?.open,q.ride]).join()+[event?.id,event?.start,event?.role,pass?.id,helper,!!grid]
+ if(!force&&stamp===hash)return;stamp=hash
+ let b=$('cevent'),list=$('clist');b.replaceChildren();list.replaceChildren()
+ if(pass)btn(b,'Vystoupit zpět do svého auta',()=>{exit();dlg.close()})
+ else if(event){
+ if(event.host===seat()&&!event.start&&event.mode!==4)btn(b,'Odstartovat',()=>{
+ let g=group()
+ if(g.length<2||g.some(({p})=>hypot(p.x-event.x,p.y-event.y)>45)||event.mode===3&&(!g.some(o=>o.e.role)||!g.some(o=>!o.e.role))){say('Na startu musí být aspoň dva hráči do 45 m a při honičce obě role');return}
+ event.start=now()+5000;dlg.close()
+ }).className='go'
+ if(event.mode===3&&!event.start)btn(b,event.role?'Policie → uprchlík':'Uprchlík → policie',()=>{event.role=1-event.role;refresh()})
+ btn(b,'Opustit akci',()=>{quit();dlg.close()})
+ }else{
+ for(let [k,p] of peers()){let e=p.club?.event;if(e&&e.host===+k.slice(1)&&!e.start)btn(b,'Přijmout · '+modes[e.mode]+' · '+name(k,p),()=>activity(e.mode,e)).className='go'}
+ btn(b,grid?'Změnit start na bod z mapy':'Start z bodu na mapě',()=>{if(!chosenPoint)return say('Nejdřív vyber bod na mapě');grid={...chosenPoint};say('Start uložen. Na mapě vyber cíl.');dlg.close();toggleMap()})
+ for(let i=1;i<=4;i++)btn(b,i===1?'Závod do cíle z mapy':modes[i],()=>activity(i))
+ btn(b,helper?'Zavřít místo spolujezdce':'Nabídnout místo spolujezdce',()=>{helper=!helper;refresh()})
+ }
+ for(let [k,q] of peers()){
+ let id=+k.slice(1)
+ btn(list,name(k,q)+' · '+garageCars[q.ride].name+' · '+Math.round(gapTo(q))+' m',()=>{chosenPoint={x:q.x,y:q.y,name:name(k,q),tag:'!',c:'#84fade'};dlg.close()})
+ if(!event&&!pass&&q.club?.open)btn(list,'Nastoupit k '+name(k,q),()=>{
+ if(gapTo(q)>12||speed>1.5||abs(q.v)>1.5||flight||duty||arena||towSlot>=0)return say('Zastavte vedle sebe do 12 m')
+ home={...me};pass={id,u:q.u};helper=false;dlg.close()
+ })
+ }
+}
+function exit(){if(pass){pass=null;Object.assign(me,home,{v:0,side:0});angle=me.a;dyn=initMotion();speed=0;convoy.spawnGuard()}}
+function ride(dt){
+ if(pass){
+ let q=peer(pass.id)
+ if(!q||q.u!==pass.u||!q.club?.open||now()-q.t>6000){exit();return false}
+ let p=q.pose||q;Object.assign(me,{x:p.x,y:p.y,a:p.a,v:q.v,side:q.side});angle+=wrap(p.a-angle)*min(1,dt*10);speed=abs(q.v);dyn.lift=q.l;return true
+ }
+ if(event?.start&&now()<event.start){me.v=me.side=speed=0;return true}
+ return false
+}
+function goalAt(x,y,name){if(!goal||goal.name!==name)goal={x,y,name,c:'#ffab54',tag:'!'};else Object.assign(goal,{x,y})}
+function run(){
+ let e=event,g=group(),host=g.find(o=>o.id===e.host)?.e
+ if(e.result)return e.result
+ if(!host||flight||arena||pass){quit();return 'Akce skončila'}
+ let t=now(),title=modes[e.mode]+' · '+g.length
+ if(e.mode===4){goalAt(e.x,e.y,'Sraz u Lidlu');return title+' · '+g.filter(o=>hypot(o.p.x-e.x,o.p.y-e.y)<35).length+' na místě'}
+ if(!e.start)e.start=host.start
+ if(e.mode===3&&police!==!!e.role){
+ if(e.role){useCar(0);duty=1;lights=true;police=true;dutyCaption()}else{leaveUnit();useCar(chosenCar);police=false}
+ }
+ let dist=hypot(me.x-e.x,me.y-e.y)
+ if(!e.start||t<e.start){
+ goalAt(e.x,e.y,'Start')
+ return title+(e.mode===3?(e.role?' · Policie':' · Uprchlík'):'')+(e.start?' · '+Math.ceil((e.start-t)/1000):' · Start '+Math.round(dist)+' m'+(e.host===seat()?' · P pro start':''))
+ }
+ if(dist>48&&!e.ready)e.out=1;e.ready=true
+ let result='',win=false
+ if(e.mode===1){
+ goalAt(e.X,e.Y,'Cíl')
+ if(!e.finish&&!e.out&&gapTo(goal)<12)e.finish=t
+ let first=g.filter(o=>o.e.finish>=e.start&&!o.e.out).sort((a,b)=>a.e.finish-b.e.finish)[0]
+ if(first&&t-first.e.finish>1200){result='Vítěz · '+first.label;win=first.id===seat()}
+ else title+=' · '+Math.round(gapTo(goal))+' m'
+ }else if(e.mode===2){
+ if(cars[0].damage>=100||dist>110)e.out=1
+ let alive=g.filter(o=>!o.e.out)
+ title+=' · '+(e.out?'Vyřazen':alive.length+' pojízdných · okruh 110 m')
+ if(alive.length<=1){result=alive.length?'Vítěz · '+alive[0].label:'Remíza';win=alive[0]?.id===seat()}
+ }else{
+ let cops=g.filter(o=>o.e.role),targets=g.filter(o=>!o.e.role&&!o.e.out)
+ if(e.role&&targets.length){let p=targets.sort((a,b)=>gapTo(a.p)-gapTo(b.p))[0].p;goalAt(p.x,p.y,'Uprchlík')}
+ if(!e.role){goal=null;catchTime=speed<3&&cops.some(o=>o.p.siren&&gapTo(o.p)<12)?catchTime+cameraSeconds:0;if(catchTime>3)e.out=1}
+ title+=' · '+(e.out?'Dopaden':catchTime?'Zatčení '+Math.ceil(3-catchTime):Math.ceil((e.start+120000-t)/1000)+' s')
+ if(!targets.length||!cops.length||t-e.start>120000){result=!targets.length?'Vyhrála policie':'Uprchlíci unikli';win=e.role?!targets.length:!e.out}
+ }
+ if(result){e.result=result+' · P pro odchod';if(!paid&&win){paid=true;reward(800)}return result+' · P pro odchod'}
+ return title
+}
+let fleetAt=0,source=-1,serial=0,batch,crash,leaderAt=0,seenBatch,haul=0,token=0
+function fleet(dt){
+ if(seat()<0||!peers().size){if(source>=0){clearDrivers();source=-1}return false}
+ let t=performance.now()
+ if(t>leaderAt){
+ leaderAt=t+240
+ let pick=seat()
+ for(let [k,q] of peers())if(q.club?.active&&q.club.cars&&+k.slice(1)<pick&&gapTo(q)<(source===+k.slice(1)?185:155)&&t-q.time<2800)pick=+k.slice(1)
+ if(source!==(pick===seat()?-1:pick)){clearDrivers();source=pick===seat()?-1:pick;seenBatch=null;batch=null;fleetAt=0}
+ }
+ if(source<0)return false
+ let q=peer(source),rows=q?.club?.cars
+ if(!rows)return true
+ if(rows!==seenBatch){
+ seenBatch=rows
+ let old=new Map(traffic.map(p=>[p.serial,p]))
+ traffic.length=0
+ for(let [id,x,y,a,v,w] of rows){
+ let p=old.get(id);old.delete(id)
+ if(!p)p={serial:id,x:x/10,y:y/10,a:a/100,tint:id%8,mass:1.15,wx:0,wy:0,spin:0}
+ p.tx=x/10;p.ty=y/10;p.ta=a/100;p.v=v/10;p.braking=w===1
+ if(w===2&&!p.wreck){p.wreck=.01;if(p.model)dent(p.model,p,cos(p.a),sin(p.a),10,0)}
+ traffic.push(p)
+ }
+ for(let p of old.values())removeDriver(p)
+ }
+ for(let p of traffic){
+ let age=clamp((t-q.club.batchTime)/1000,0,.32),v=p.wreck?0:p.v
+ p.x+=(p.tx+cos(p.ta)*v*age-p.x)*dt*14;p.y+=(p.ty+sin(p.ta)*v*age-p.y)*dt*14;p.a+=wrap(p.ta-p.a)*dt*14
+ if(p.wreck)p.wreck+=dt
+ if(abs(p.x-me.x)<6&&abs(p.y-me.y)<6){
+ let old=p.wreck;contact(p)
+ if(!old&&p.wreck)crash=[now(),source,p.serial,Math.round(p.wx),Math.round(p.wy),Math.round(p.spin)]
+ }
+ }
+ for(let p of parked){moveDriver(p,dt);contact(p)}
+ return true
+}
+function pack(t){
+ let v=cars[0],mask=v?.frame?.loss||0
+ for(let w of v?.windows||[])if(w.level===2)mask|=128<<['front','rear','left','right'].indexOf(w.axis)
+ if(performance.now()>fleetAt){
+ fleetAt=performance.now()+260;batch=undefined
+ if(source<0&&[...peers().values()].some(q=>gapTo(q)<205)){
+ batch=traffic.slice().sort((a,b)=>gapTo(a)-gapTo(b)).slice(0,35).map(p=>{
+ if(!p.serial){p.serial=++serial%9999;p.tint=p.serial%8;if(p.model)p.model.paint.color.set([0x295278,0x861f2b,0xeee9da,0x9ca7ae,0x243038,0x30574d,0xc0c1c6,0xc99742][p.tint])}
+ return [p.serial,Math.round(p.x*10),Math.round(p.y*10),Math.round(wrap(p.a)*100),Math.round(p.v*10),p.wreck?2:+!!p.braking]})
+ }
+ }
+ let payload={nick:cfg.nick,color:cfg.color,plate:cfg.plate,pass:!!pass,open:helper&&!pass&&!flight&&!duty&&!arena,active:state==='run'&&!map&&!pass&&!flight,mask,mark:v?.damage?mark:0,msg:t-msg?.[0]<6500?msg:null,signal:t-signal?.[0]<850?signal:null,event,crash:t-crash?.[0]<1300?crash:null,cars:batch,spray:spraying()&&job?[job.x,job.y]:null}
+ let str=JSON.stringify(payload)
+ if(str.length>1800){payload.cars=batch?.slice(0,23);str=JSON.stringify(payload)}
+ return str.length<=1800?str:'{}'
+}
+const num=(x,n=12000)=>Number.isFinite(x)&&abs(x)<=n
+function read(k,q,str,t){
+ if(str===q.raw)return
+ q.raw=str
+ let a
+ try{a=JSON.parse(str)}catch{return}
+ if(!a||typeof a!=='object')return
+ let last=q.club||{},r=q.club={nick:clean(a.nick),plate:clean(a.plate,8),color:typeof a.color==="string"&&/^#[0-9a-f]{6}$/i.test(a.color)?a.color:'#8bffea',mask:a.mask&2047,mark:num(a.mark,499)?a.mark:0,pass:!!a.pass,open:!!a.open,active:!!a.active}
+ let e=a.event
+ if(e&&typeof e.id==="string"&&/^[A-Z0-9]{7}$/.test(e.id)&&[1,2,3,4].includes(e.mode)&&[e.x,e.y,e.X,e.Y].every(x=>num(x))&&num(e.host,31)&&num(e.start,1e13)&&num(e.finish,1e13)){
+ r.event={id:e.id,host:e.host,mode:e.mode,x:e.x,y:e.y,X:e.X,Y:e.Y,start:e.start,finish:e.finish,role:+!!e.role,out:+!!e.out}
+ if(e.host===+k.slice(1)&&!e.start&&last.event?.id!==e.id)say(name(k,q)+' zve · '+modes[e.mode]+' · Online')
+ }
+ if(Array.isArray(a.msg)&&num(t-a.msg[0],7000)&&a.msg[0]!==q.msgTime){q.msgTime=a.msg[0];say(name(k,q)+' · '+clean(a.msg[1],64))}
+ if(Array.isArray(a.signal)&&num(t-a.signal[0],950)&&me&&gapTo(q)<100){
+ if(a.signal[1]===1&&q.honk!==a.signal[0]){horn(gapTo(q));q.honk=a.signal[0]}
+ if(a.signal[1]===2)r.flash=a.signal[0]
+ }
+ if(Array.isArray(a.spray)&&a.spray.length===2&&a.spray.every(x=>num(x))&&hypot(q.x-a.spray[0],q.y-a.spray[1])<20)r.jet=a.spray
+ r.batchTime=performance.now();if(Array.isArray(a.cars))r.cars=a.cars.slice(0,36).filter(row=>Array.isArray(row)&&row.length===6&&row.every(x=>num(x,120000))&&num(row[4],900))
+ let c=a.crash
+ if(Array.isArray(c)&&c.length===6&&num(t-c[0],1600)&&c[1]===seat()&&c.slice(3).every(x=>num(x,85))&&c[0]!==q.crashTime){
+ q.crashTime=c[0];let p=traffic.find(p=>p.serial===c[2])
+ if(p&&!p.wreck&&hypot(p.x-q.x,p.y-q.y)<17){Object.assign(p,{wreck:.01,wx:c[3],wy:c[4],spin:c[5],v:0});if(p.model)dent(p.model,p,cos(p.a),sin(p.a),11,0)}
+ }
+}
+function snap(){towRelease();say('Lano prasklo!')}
+function tension(p,dt){
+ if(token!==towToken){token=towToken;haul=0}
+ let d=gapTo(p)
+ if(d>7)me.v-=Math.sign(me.v)*min(abs(me.v),dt*(d-7)*2)
+ haul+=abs(me.v)*dt
+ if(haul>=100){reward(300);haul=-Infinity}
+}
+function pull(p,dt){
+ let q=p.pose||p,dx=q.x-me.x,dy=q.y-me.y,d=max(.01,hypot(dx,dy)),dir=atan2(dy,dx)
+ let a=cos(me.a),b=sin(me.a),vx=me.v*a-me.side*b,vy=me.v*b+me.side*a
+ let dv=((p.vx||0)-vx)*dx/d+((p.vy||0)-vy)*dy/d
+ let force=clamp((d-(activeCar===9?8:6.7))*29+dv*6,-15,38)
+ if(d>10.4&&dv>7){snap();return false}
+ vx+=dt*(dx/d*force-vx*.19);vy+=dt*(dy/d*force-vy*.19)
+ me.a+=wrap(dir-me.a)*dt*min(4,hypot(vx,vy)*.45);angle=me.a
+ me.v=vx*cos(me.a)+vy*sin(me.a);me.side=(vy*cos(me.a)-vx*sin(me.a))*Math.exp(-dt*5)
+ me.x+=vx*dt;me.y+=vy*dt;speed=hypot(vx,vy);dyn.lift=dyn.pitch=dyn.roll=dyn.yaw=0
+ return true
+}
+function impact(x,y,f){let a=x*cos(me.a)+y*sin(me.a),b=y*cos(me.a)-x*sin(me.a);mark=(abs(a)>.63?a>0?1:2:b>0?3:4)*100+min(99,Math.round(f*4))}
+function cut(o,p,mask){
+ if(!mask)return
+ let g=o.geometry,idx=g.index
+ if(!idx){g.setIndex(Array.from({length:p.count},(_,i)=>i));idx=g.index}
+ for(let i=0;i<idx.count;i+=3){
+ let j=idx.getX(i),x=p.getX(j),y=p.getY(j),z=p.getZ(j),s=abs(x)
+ let bit=y<.7&&s>.72&&abs(z)>.92?8<<((x>0?2:0)+(z>0?1:0)):
+ s>.77&&y>.31&&y<1.17&&z>-.95&&z<.5?x<0?2:4:
+ y>.83&&y<1.05&&z< -1.02&&z> -2&&s<.79?1:
+ y>1&&y<1.52?s>.64?x<0?512:1024:z<0?128:256:0
+ if(bit&mask)idx.setX(i+1,j)
+ }
+ idx.needsUpdate=true
+}
+let poolLines=[],used=0
+function cable(p,q,jet=false){
+ let obj=poolLines[used++]
+ if(!obj){
+ let geo=new T.BufferGeometry();geo.setAttribute('position',new T.BufferAttribute(new Float32Array(17*3),3))
+ obj=new T.Line(geo,new T.LineBasicMaterial());scene.add(obj);obj.frustumCulled=false;poolLines.push(obj)
+ }
+ obj.visible=true;obj.material.color.set(jet?0x87edff:0xe98e36)
+ let pos=obj.geometry.attributes.position,d=hypot(q.x-p.x,q.y-p.y)
+ for(let i=0;i<17;i++){let f=i/16,x=p.x+(q.x-p.x)*f,y=p.y+(q.y-p.y)*f,h=jet?2.45-f+5*f*(1-f)+.12*sin(elapsed*38+i):.54-min(.43,max(0,7.4-d)*.27)*4*f*(1-f)
+ pos.setXYZ(i,x,elev(x,y)+h,y)}
+ pos.needsUpdate=true
+}
+function accessories(g,text,lit,id){
+ let a=g.userData.clubParts
+ if(!a&&!text&&!lit)return
+ if(!a){
+ let plate=new T.Mesh(new T.PlaneGeometry(.72,.17),new T.MeshBasicMaterial())
+ let beams=new T.Group
+ for(let x of [-.68,.68]){
+ let light=new T.Mesh(new T.SphereGeometry(.21,8,6),new T.MeshBasicMaterial({color:0xffffcd}))
+ light.position.set(x,.69,-2.27);beams.add(light)
+ }
+ g.add(plate,beams);a=g.userData.clubParts={plate,beams}
+ }
+ a.beams.visible=lit;a.plate.visible=!!text
+ a.plate.position.set(0,id?.58:.5,id===9?3.68:id===6?1.32:id===10?3.28:2.273)
+ if(text&&a.text!==text){
+ a.text=text;a.plate.material.map?.dispose()
+ a.plate.material.map=texture(256,64,c=>{c.fillStyle='white';c.fillRect(0,0,256,64);c.fillStyle='#13529a';c.fillRect(0,0,22,64);c.fillStyle='#102330';c.font='bold 43px Arial';c.fillText(text,30,48,218)})
+ a.plate.material.needsUpdate=true
+ }
+}
+function remote(g,q){let r=q.club;api.remoteMark(g,q.mark||r?.mark||0,r?.mask||0);accessories(g,r?.plate,r?.flash>now()-700,q.ride)}
+function spraying(){return !!(fire&&job&&duty===2&&gapTo(job)<18&&speed<1.25&&!job.done)}
+function world(){
+ used=0
+ if(state==='run'){
+ if(pass)cars[0].group.visible=false
+ else if(!flight)accessories(cars[0].group,cfg.plate,signal?.[1]===2&&now()-signal[0]<700,activeCar)
+ if(hauled&&towPeer())cable(me,towPeer())
+ if(spraying())cable(me,job,true)
+ for(let q of peers().values()){
+ if(gapTo(q)>140)continue
+ if(q.club?.jet)cable(q,{x:q.club.jet[0],y:q.club.jet[1]},true)
+ if(q.ride===10&&q.link>=0&&q.token&&peer(q.link)?.token===q.token&&hypot(q.x-peer(q.link).x,q.y-peer(q.link).y)<16)cable(q,peer(q.link))
+ }
+ }
+ for(let i=used;i<poolLines.length;i++)poolLines[i].visible=false
+}
+
+function tick(){
+ if(!toast)return
+ let t=performance.now(),playing=state==='run'&&!map
+ sprayBtn.hidden=!(playing&&duty===2&&job&&!job.done&&gapTo(job)<(job.team?18:12)&&speed<1.25)
+ if(sprayBtn.hidden)fire=false
+ let text=playing&&event?run():pass?'Spolujezdec · Online pro vystoupení':''
+ if(playing&&!text&&seat()>=0&&t>until){
+ for(let [k,q] of peers())if(q.club?.event?.host===+k.slice(1)&&!q.club.event.start){text=modes[q.club.event.mode]+' · Přijmout přes Online';break}
+ }
+ if(dlg.open&&playing&&t>stampTime){stampTime=t+350;refresh();if($('cstatus'))$('cstatus').textContent=text}
+ let line=playing?(t<until?notice:text):''
+ if(toast.textContent!==line)toast.textContent=line
+}
+function guard(){mark=0;if(event?.start&&event.start<=now())event.out=1}
+function reset(){
+ if(dlg?.open)dlg.close()
+ event=goal=pass=home=batch=msg=signal=crash=grid=null;logs=[];stamp='';until=0;helper=police=fire=false;source=-1;fleetAt=0
+ if(toast){toast.textContent='';sprayBtn.hidden=true}
+}
+function reduceMesh(root){
+ root.traverse(o=>{
+ if(!o.isMesh)return
+ let g=o.geometry,idx=g.index,p=g.attributes.position
+ if(!idx||p.count<80)return
+ let vertices=[],cells=new Map,keep=[],step=p.count>600?10:21
+ for(let i=0;i<p.count;i++){
+ let k=Math.round(p.getX(i)*step)*1000000+Math.round(p.getY(i)*step)*1000+Math.round(p.getZ(i)*step)
+ if(!cells.has(k))cells.set(k,i)
+ vertices.push(cells.get(k))
+ }
+ for(let i=0;i<idx.count;i+=3){
+ let a=vertices[idx.getX(i)],b=vertices[idx.getX(i+1)],c=vertices[idx.getX(i+2)]
+ if(a!==b&&b!==c&&a!==c)keep.push(a,b,c)
+ }
+ g.setIndex(keep)
+ })
+}
+function dispose(g){
+ let a=g.userData.clubParts
+ if(!a)return
+ for(let obj of [a.plate,a.beams])obj.traverse(o=>{if(o.isMesh){o.geometry.dispose();o.material.map?.dispose();o.material.dispose()}})
+}
+const api={reduceMesh,dispose,limit:32,get code(){return code},get locked(){return !!(pass||event?.start)},get passenger(){return pass},get goal(){return goal},get police(){return police},get spray(){return spraying()},init,reset,guard,name,read,pack,reward,key,world,tick,ride,impact,remote,cut,fleet,tension,pull,snap}
+return api
+})()
+
+
 const convoy=(()=>{
 const peers=new Map(),vehicles=new Map()
 let api,db,auth,initializing,offset=0,slot=-1,own,enabled=location.protocol!=='file:',epoch=0,joining=false
@@ -5830,7 +6219,7 @@ function reserveTable(){
  }}
  return list.sort((a,b)=>b.cost-a.cost)
  })
- for(let j=0;j<24;j++)for(let i=0;i<groups.length;i++)while(lots[i].length<=j&&candidates[i].length){
+ for(let j=0;j<64;j++)for(let i=0;i<groups.length;i++)while(lots[i].length<=j&&candidates[i].length){
  let p=candidates[i].pop();addPlace(i,p.x,p.y,p.a)
  }
  spawnTable=lots;return lots
@@ -5842,7 +6231,7 @@ function occupied(x,y){
 function spot(num,group){
  let lots=reserveTable();group=max(0,group-1)
  for(let k=0;k<lots.length;k++)for(let pass=0;pass<2;pass++){
- let p=lots[(group+k)%lots.length][num+12*pass]
+ let p=lots[(group+k)%lots.length][num+club.limit*pass]
  if(p&&!occupied(p.x,p.y))return p
  }
 }
@@ -5861,13 +6250,13 @@ function shapeGT(id,unit){
  let body=chassisData[id]
  return [massGT[id],id===6?.37:id>=7?1.02:.96,id===9?2.3:id===8?1.42:id===6?1.22:1.19,id===10?2.04:id===9?2.3:id===8?1.49:id===6?1.22:1.19,body.iz]
 }
-function spawnGuard(){
+function spawnGuard(){club.guard();
  incarnation=1000+Math.floor(Math.random()*9000)
  safeUntil=performance.now()+1200;mail=[];localMark=0
  for(let q of peers.values())q.pair=null
 }
 function solidNow(){
- return up&&slot>=0&&state==='run'&&!map&&!flight&&!hauled&&performance.now()>=safeUntil&&!!cars[0]
+ return !club.passenger&&up&&slot>=0&&state==='run'&&!map&&!flight&&!hauled&&performance.now()>=safeUntil&&!!cars[0]
 }
 function digits(n,w){return String(clamp(Math.round(n),0,10**w-1)).padStart(w,'0')}
 // Only the numeric brake field is extended. Legacy builds can still read
@@ -5980,17 +6369,17 @@ function bumpPlayers(dt){
  else{q.pair.prev=null;q.pair.touch=false}
  }
 }
-function markRemote(g,mark){
+function markRemote(g,mark,mask=0){if(g.userData.mask!==mask){g.userData.mask=mask;g.userData.mark=-1}
  if(g.userData.mark===mark)return
  g.userData.mark=mark
  let body=g.children[0].children[0]
  body.traverse(o=>{
  if(!o.isMesh)return
  if(o.userData.undented){o.geometry.dispose();o.geometry=o.userData.undented;delete o.userData.undented}
- if(mark<100||mark>=500)return
+ if(!mask&&(mark<100||mark>=500))return
  o.userData.undented=o.geometry;o.geometry=o.geometry.clone()
  let p=o.geometry.attributes.position,face=Math.floor(mark/100),d=(mark%100)/100
- for(let i=0;i<p.count;i++){
+ club.cut(o,p,mask);if(!face)return;for(let i=0;i<p.count;i++){
  let x=p.getX(i),z=p.getZ(i)
  if(face===1||face===2){
  let side=face===1?-1:1
@@ -6025,41 +6414,42 @@ function read(key,val){
  if(parts.length===17)readMotion(fields[6],next);if(q&&q.u===val.u&&hypot(next.x-q.x,next.y-q.y)<40){
  q.from=q.pose||q;q.delay=clamp(next.t-q.t,65,215)
  }else q={u:val.u,from:next,delay:1,pose:next}
- Object.assign(q,next,{time});peers.set(key,q)
+ Object.assign(q,next,{time});peers.set(key,q);club.read(key,q,val.e,Date.now()+offset)
 }
 function updateStatus(){
  if(slot<0)return
- status(!up?'Obnovuji spojení…':'● '+(slot+1)+'  ·  Online '+(1+peers.size)+'/12')
+ status(!up?'Obnovuji spojení…':'● '+(slot+1)+'  ·  Online '+(1+peers.size)+'/'+club.limit+'  ☰')
 }
 function leave(){
- ++epoch;joining=false;clearInterval(sender);clearInterval(heartbeat);locked=false
+ club.reset();lastExtra='';++epoch;joining=false;clearInterval(sender);clearInterval(heartbeat);locked=false
  for(let off of subs)off();subs=[]
  own=null
  if(db)api.goOffline(db)
  peers.clear();for(let g of vehicles.values())g.visible=false
  slot=-1;previous='';sent=0;up=false;status('')
 }
+let lastExtra=''
 function send(){
  if(!up||!own||locked||!me||state==='menu')return
  let now=Date.now(),p=packet(me,dyn.lift||0,(dyn.tip||0)+(dyn.roll||0),(dyn.pitch||0)+(dyn.tiltX||0))
- if(!p||p===previous&&now-sent<(peers.size?1200:6000))return
+ let e=club.pack(now+offset);if(!p||e===lastExtra&&p===previous&&now-sent<(peers.size?1200:6000))return
  let token=epoch
- locked=true;previous=p;sent=now
- api.update(own,{u:auth.currentUser.uid,p,t:api.serverTimestamp()}).catch(()=>{if(token===epoch)fail()}).finally(()=>{if(token===epoch)locked=false})
+ locked=true;previous=p;sent=now;let changed=e!==lastExtra;lastExtra=e
+ api.update(own,{u:auth.currentUser.uid,p,t:api.serverTimestamp(),...(changed?{e}:{})}).catch(()=>{if(token===epoch)fail()}).finally(()=>{if(token===epoch)locked=false})
 }
 function fail(){leave();status('Sólo · bez spojení')}
 async function join(token){
  if(!api)await(initializing??=boot().catch(e=>{initializing=null;throw e}))
  if(token!==epoch)return
  api.goOnline(db)
- const ref=path=>api.ref(db,path),room=ref('drivers')
+ const ref=path=>api.ref(db,path),room=ref('rooms/'+club.code)
  subs.push(api.onValue(ref('.info/serverTimeOffset'),s=>offset=s.val()||0))
  let all=(await api.get(room)).val()||{}
  if(token!==epoch)return
  for(let [k,v] of Object.entries(all))read(k,v)
  let uid=auth.currentUser.uid
- for(let i=0;i<12;i++){
- let key='s'+i,refSlot=ref('drivers/'+key),place=spot(i,arena?1:0)
+ for(let i=0;i<club.limit;i++){
+ let key='s'+i,refSlot=api.child(room,key),place=spot(i,arena?1:0)
  if(!place||peers.has(key))continue
  let result=await api.runTransaction(refSlot,old=>{
  if(token!==epoch||old&&old.u!==uid&&old.t>Date.now()+offset-30000)return
@@ -6099,17 +6489,17 @@ async function begin(startLocal){
  for(let b of $('menu').querySelectorAll('button'))b.disabled=false
  if(token!==epoch)return
  joining=false
- if(!place||place==='full'){leave();status(place?'Sólo · plno 12/12':'Sólo · bez spojení');startLocal();return}
+ if(!place||place==='full'){leave();status(place?'Sólo · místnost plná':'Sólo · bez spojení');startLocal();return}
  startLocal(place);previous='';send()
 }
 
 
 
 let shell,screenPoint
-function otherCar(ride,paintId){
- let key=ride*8+paintId,paint=paintOptions[paintId]||garageCars[ride].color;shell=remoteModels[key];if(!shell){
+function otherCar(ride,paintId,lite){
+ let key=(lite?100:0)+ride*8+paintId,paint=paintOptions[paintId]||garageCars[ride].color;shell=remoteModels[key];if(!shell){
  shell=new T.Group
- if(ride)buildRide(shell,ride,mat(paint),mat(0xff2a1c),true);else{model('car',shell,{eb4116:mat(paint)});model('aero',shell)}
+ if(ride)buildRide(shell,ride,mat(paint),mat(0xff2a1c),true);else{model('car',shell,{eb4116:mat(paint)});model('aero',shell);if(lite)club.reduceMesh(shell)}
  for(let sign of [-1,1])for(let t of [-1,1]){
  if(ride===6&&sign>0)continue;let [xx,rr,zz]=wheelSpec(ride,(sign>0?2:0)+(t>0?1:0));let wheel=mesh(new T.CylinderGeometry(rr,rr,.235,14),mat(0x161b22),shell)
  wheel.rotation.z=PI/2;wheel.position.set(xx,rr,zz)
@@ -6128,16 +6518,16 @@ function draw(){
  if(state==='film')return
  for(let [k,q] of peers){
  let g=vehicles.get(k)
- if((me.x-q.x)**2+(me.y-q.y)**2>240**2){if(g)g.visible=false;continue}
- if(!g||!!g.userData.heli!==q.heli||g.userData.ride!==q.ride||g.userData.paintId!==q.paintId){if(g){if(!g.userData.heli)markRemote(g,0);scene.remove(g)}if(q.heli){g=makeChopper();g.userData.heli=true;scene.add(g)}else g=otherCar(q.ride,q.paintId);g.userData.paintId=q.paintId;g.userData.ride=q.ride;vehicles.set(k,g)}
+ if(q.club?.pass||(me.x-q.x)**2+(me.y-q.y)**2>240**2){if(g)g.visible=false;continue}
+ let lite=!q.heli&&!q.ride&&gapTo(q)>(quality?55:17)+(g?.userData.lite?-3:0);if(!g||g.userData.lite!==lite||!!g.userData.heli!==q.heli||g.userData.ride!==q.ride||g.userData.paintId!==q.paintId){if(g){if(!g.userData.heli)markRemote(g,0);club.dispose(g);scene.remove(g)}if(q.heli){g=makeChopper();g.userData.heli=true;scene.add(g)}else g=otherCar(q.ride,q.paintId,lite);g.userData.lite=lite;g.userData.paintId=q.paintId;g.userData.ride=q.ride;vehicles.set(k,g)}
  let t=clamp((now-q.time)/q.delay,0,1),p=q.from
  let pose=q.pose={x:p.x+(q.x-p.x)*t,y:p.y+(q.y-p.y)*t,a:p.a+wrap(q.a-p.a)*t,l:p.l+(q.l-p.l)*t,roll:p.roll+wrap(q.roll-p.roll)*t,pitch:p.pitch+wrap(q.pitch-p.pitch)*t}
  g.visible=true;if(q.heli){flyModel(g,pose,elev(pose.x,pose.y)+pose.l,pose.roll,pose.pitch);continue}
  if(q.solid&&abs(me.x-q.x)<55&&abs(me.y-q.y)<55){
  let [x,y]=nearPosition(q)
- pose.x=x;pose.y=y
+ let a=q.smooth,f=1-Math.exp(-cameraSeconds*24);if(a&&hypot(a.x-x,a.y-y)<3){x=a.x+(x-a.x)*f;y=a.y+(y-a.y)*f}q.smooth={x,y};pose.x=x;pose.y=y
  }
- markRemote(g,q.mark);position(g,pose,.024+pose.l)
+ club.remote(g,q);position(g,pose,.024+pose.l)
  let pivot=g.children[0];mountService(pivot,q.unit,q.siren,-.76);pivot.position.y=.76;pivot.rotation.z=pose.roll;pivot.rotation.x=pose.pitch
  }
 }
@@ -6153,8 +6543,7 @@ function tags(){
  P.project(cam)
  if(P.z<0||P.z>1||abs(P.x)>1||abs(P.y)>1)continue
  let x=(P.x+1)*W/2,y=(1-P.y)*H/2
- box(x-32,y-10,64,20,'#103438e8',5)
- label('Hráč '+(Number(k.slice(1))+1),x,y,11,'#70ffe3','center')
+ let name=club.name(k,q),w=16+name.length*7;box(x-w/2,y-10,w,20,'#103438e8',5);label(name,x,y,11,q.club?.color||'#70ffe3','center')
  }
 }
 function dots(x,y,z){
@@ -6162,11 +6551,11 @@ function dots(x,y,z){
  let X=x+q.x*z,Y=y+q.y*z
  dot(X,Y,6,ink);dot(X,Y,4,'#47efcc')
  }}
-window.addEventListener('pagehide',leave)
-return {begin,leave,relocate,occupied,draw,tags,dots,peers,reserveTable,bumpPlayers,spawnGuard,get slot(){return slot}}
+club.remoteMark=markRemote;window.addEventListener('pagehide',leave)
+return {now:()=>Date.now()+offset,begin,leave,relocate,occupied,draw,tags,dots,peers,reserveTable,bumpPlayers,spawnGuard,get slot(){return slot}}
 })()
 
 
-function menuInit(){W=c.width=innerWidth;H=c.height=innerHeight;menu();requestAnimationFrame(frame)}
+function menuInit(){club.init();W=c.width=innerWidth;H=c.height=innerHeight;menu();requestAnimationFrame(frame)}
 </script></html>
 
