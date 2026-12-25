@@ -200,6 +200,7 @@ function reflectRoad(){
  }finally{renderer.setRenderTarget(null);scene.matrixWorldAutoUpdate=true;renderer.shadowMap.autoUpdate=true;car.visible=was}
 }
 
+
 function lotBuild(){
 lot=new T.Group;scene.add(lot)
 for(let r of ramps){
@@ -952,6 +953,7 @@ function thinkDrivers(){
  if(F>0&&F<38&&abs(l)<3.5&&abs(cos(p.a-r.a))>.86)desired=min(desired,max(0,(F-5)*.6))}
  p.goal=desired;p.braking=desired<p.v-.45||p.v<.5
  }}
+
 
 function moveDriver(p,dt){
 if(p.wreck){p.wx*=Math.exp(-2.04*dt);p.wy*=Math.exp(-2.04*dt);p.spin*=Math.exp(-2.52*dt)
@@ -1784,11 +1786,49 @@ function indexCrown(g,foliage){
  g.setIndex(index)
 }
 
-function groveLOD(x,z){beginForestFrame()
+
+// Exclude whole strips outside the view. Original indices, positions, elevations and normals stay intact.
+function trimLand(o){
+ const g=o.geometry,u=g.userData
+ if(!u.bands){
+  if(!g.boundingBox)g.computeBoundingBox()
+  let box=g.boundingBox.clone().translate(o.position)
+  u.bands=[]
+  for(let k=0;k<16;k++){
+   let b=box.clone();b.min.z=box.min.z+k*8;b.max.z=b.min.z+8
+   u.bands.push(b.expandByScalar(.5))
+  }
+ }
+ let i=0,j=16
+ while(i<j&&!viewCone.intersectsBox(u.bands[i]))i++
+ while(j>i&&!viewCone.intersectsBox(u.bands[j-1]))j--
+ g.setDrawRange(i*6144,(j-i)*6144)
+}
+function trimRows(o,n,far){
+ let g=o.geometry,u=g.userData
+ if(!u.rows||u.rowX!==o.position.x||u.rowZ!==o.position.z){
+  u.rows=[];u.rowX=o.position.x;u.rowZ=o.position.z
+  const p=g.attributes.position
+  for(let j=0;j<n;j+=8){
+   let a=j*(n+1),b=(j+9)*(n+1)-1
+   let lo=Infinity,hi=-Infinity
+   for(let i=a;i<=b;i++){let y=p.getY(i);if(y<lo)lo=y;if(y>hi)hi=y}
+   u.rows.push(new T.Box3(new T.Vector3(p.getX(a),lo-(far?19:1),p.getZ(a)),new T.Vector3(p.getX(b),hi+1,p.getZ(b))).translate(o.position).expandByScalar(1))
+  }
+ }
+ let start=0,end=u.rows.length
+ while(start<end&&!viewCone.intersectsBox(u.rows[start]))start++
+ while(end>start&&!viewCone.intersectsBox(u.rows[end-1]))end--
+ g.setDrawRange(start*48*n,(end-start)*48*n)
+}
+
+
+function groveLOD(x,z){beginForestFrame();trimRows(farGround,224,true)
  for(let chunk of chunks.values()){
  let g=chunk.facades,dx=max(0,abs(chunk.i*128+64-x)-64),dz=max(0,abs(chunk.j*128+64-z)-64)
  let dist=dx*dx+dz*dz,near=dist<68*68
  swapTerrain(chunk,x,z)
+ if(chunk.stride===1)trimLand(chunk.land)
  if(near&&!g.userData.grown){
  sprout(g,g.userData.poles.filter(p=>p.radius));g.userData.grown=true}
  for(let o of g.children){
@@ -2849,7 +2889,13 @@ gl_FragColor=vec4(pow(max(c,vec3(0.)),vec3(2.2)),1.);}`}))
 
 
 materials()
-grit=texture(256,256,g=>{for(let x=0;x<256;x++)for(let y=0;y<256;y++){let n=Math.floor(rand()*245);g.fillStyle='rgb('+n+','+n+','+n+')';g.fillRect(x,y,1,1)}});grit.colorSpace=T.NoColorSpace
+if(renderer.capabilities.isWebGL2){
+ let bytes=new Uint8Array(65536)
+ for(let x=0;x<256;x++)for(let y=0;y<256;y++)bytes[(255-y)*256+x]=Math.floor(rand()*245)
+ grit=new T.DataTexture(bytes,256,256,T.RedFormat)
+ grit.anisotropy=4;grit.generateMipmaps=true;grit.minFilter=T.LinearMipmapLinearFilter;grit.magFilter=T.LinearFilter;grit.wrapS=grit.wrapT=T.RepeatWrapping;grit.needsUpdate=true
+ }else grit=texture(256,256,g=>{for(let x=0;x<256;x++)for(let y=0;y<256;y++){let n=Math.floor(rand()*245);g.fillStyle='rgb('+n+','+n+','+n+')';g.fillRect(x,y,1,1)}})
+ grit.colorSpace=T.NoColorSpace
 let farMat=mat(0xffffff);farMat.map=new T.Texture(worldPhoto);farMat.map.colorSpace=T.SRGBColorSpace;farMat.map.needsUpdate=true
 farGround=mesh(new T.PlaneGeometry(6144,6144,224,224).rotateX(-PI/2),farMat);farGround.layers.set(2)
 farMat.onBeforeCompile=shader=>{shader.vertexShader=shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n transformed.y-=18.0*(1.0-smoothstep(140.0,198.0,distance(cameraPosition.xz,(modelMatrix*vec4(position,1.)).xz)));')}
@@ -3079,7 +3125,7 @@ function growTuft(data,x,y,z,w,h,t,type,shade){
 function plantTile(t,data){
  if(!data.p.length)return
  let g=new T.BufferGeometry
- for(let [k,d,n]of [['position',data.p,3],['color',data.c,3],['uv',data.u,2]])g.setAttribute(k,new T.Float32BufferAttribute(d,n))
+ for(let [k,d,n]of [['position',data.p,3],['color',data.c,3],['uv',data.u,2]])g.setAttribute(k,new T.BufferAttribute(d,n))
  let count=data.p.length/3,ix=count<65536?new Uint16Array(count*1.5):new Uint32Array(count*1.5)
  for(let i=0,j=0;i<count;i+=4){ix[j++]=i;ix[j++]=i+1;ix[j++]=i+2;ix[j++]=i;ix[j++]=i+2;ix[j++]=i+3}
  g.setIndex(new T.BufferAttribute(ix,1))
@@ -3088,30 +3134,15 @@ function plantTile(t,data){
 
 const vergeTiles=new Map
 let weedMat
-function wild(x,z,a){sweepField(x,z);groveLOD(x,z);
- if(!weedMat){
- weedMat=new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide})
- weedMat.onBeforeCompile=sh=>{
- sh.vertexShader=trailShader(sh)+sh.vertexShader.replace('#include <beginnormal_vertex>','vec3 objectNormal=vec3(0.,1.,0.);').replace('#include <begin_vertex>','#include <begin_vertex>\ntransformed.y-=uv.y*.73*rutAt(position.xz);transformed.y-=uv.y*smoothstep(14.,21.,distance(cameraPosition.xz,position.xz));')
- sh.fragmentShader=sh.fragmentShader.replace('#include <normal_fragment_begin>','#include <normal_fragment_begin>\nnormal*=faceDirection;')
- }}
- let X=Math.floor((x+15*cos(a))/24),Z=Math.floor((z+15*sin(a))/24)
- for(let [key,t]of vergeTiles)if(abs(t.i-X)>3||abs(t.j-Z)>3){if(t.obj){scene.remove(t.obj);t.obj.geometry.dispose()}if(t.plants){t.plants.removeFromParent();t.plants.geometry.dispose()}vergeTiles.delete(key)}
- let todo=[]
- for(let i=X-3;i<=X+3;i++)for(let j=Z-3;j<=Z+3;j++){
- let key=i+','+j;if(vergeTiles.has(key)){let t=vergeTiles.get(key),dist=(i*24+12-x)**2+(j*24+12-z)**2;if(t.plants)t.plants.visible=dist<53*53;if(t.obj)t.obj.visible=dist<37*37;continue}
- let dx=i*24+12-x,dz=j*24+12-z
- if(dx*dx+dz*dz>62*62)continue;todo.push([hypot(dx,dz)-.37*(dx*cos(a)+dz*sin(a)),key,i,j])}
- todo.sort((a,b)=>a[0]-b[0])
- for(let [d,key,i,j] of todo.slice(0,vergeTiles.size&&todo[0]?.[0]>28?1:vergeTiles.size?3:12)){
- let patch={p:[],u:[],c:[]};let tileData={i,j};vergeTiles.set(key,tileData)
+function makeGrass(i,j){
+ let patch={p:[],u:[],c:[]};
  let s=Math.imul(i,941923)^Math.imul(j,91313)^51,R=()=>((s=Math.imul(s,1664525)+1013904223>>>0)/4294967296)
  let pos=[],col=[],uv=[],roads=[],walls=[]
  let cx=24*i+12,cz=24*j+12
  for(let k=tile(cx-23);k<=tile(cx+23);k++)for(let l=tile(cz-23);l<=tile(cz+23);l++)for(let o of get(k,l)){
  if(o.w&&project(cx,cz,...o.p)[0]<o.w+23)roads.push(o)
  if(o.k=='house'&&o.u>cx-15&&o.x<cx+15&&o.y<cz+15&&o.v>cz-15)walls.push(o)}
- if(!roads.length&&!green(cx,cz))continue
+ if(!roads.length&&!green(cx,cz))return null
  let colors=[0x868736,0xb0a551,0x758333,0x647327,0x929645,0xc3ac6f,0x526324,0xb8b262,0x827965].map(n=>new T.Color(n))
  function blade(x,y,z,w,h,m,b,t){
  let dx=cos(t)*w,dz=sin(t)*w
@@ -3155,9 +3186,104 @@ if(R()<.143&&edge<3.6){
  uv.push(0,0,1,0,.5,.42)}}
  
  }
+
+ let convert=v=>new Float32Array(v)
+ return {p:convert(patch.p),c:convert(patch.c),u:convert(patch.u),pos:convert(pos),col:convert(col),uv:convert(uv)}
+}
+let plantWorker,workerActive=false,plantHits=0
+const waitingPlants=new Set,readyPlants=new Map
+function launchGrass(){
+ try{
+ if(!window.Worker)return
+ let palette={}
+ for(let n of [0x868736,0xb0a551,0x758333,0x647327,0x929645,0xc3ac6f,0x526324,0xb8b262,0x827965,0x82786c,0x92877a]){
+ let {r,g,b}=new T.Color(n);palette[n]={r,g,b}}
+ let body=[`
+ const {abs,sin,cos,min,max,sqrt,atan2,hypot}=Math
+ const clamp=(x,a,b)=>max(a,min(b,x)),tile=x=>Math.floor(x/128),get=(i,j)=>grid.get(i*10000+j)||[]
+ let grid,laneCells=new Map,central,regional,photos
+ const palette=${JSON.stringify(palette)},T={Color:function(key){return palette[key]}}
+ function start(a,k){return k-a.base-(Math.floor(k/a.line)-a.top)*(a.line-a.width)}
+ function rowDEM(a,i,t){let j=start(a,i),v=a.data;return cubicDEM(v[j-1],v[j],v[j+1],v[j+2],t)}
+ `,cubicDEM,heightDEM,elev,baseHeight,green.toString().replace('p=photos[n]','p=photos[n].data;k=start(photos[n],k)'),square,laneEdge,laneCell,project,soilOffset,fadeBand,growTuft,makeGrass,`
+ onmessage=({data})=>{
+ let {i,j,key,items}=data
+ central=data.c;regional=data.r;photos=data.photos;grid=new Map(items);laneCells.clear()
+ let payload=makeGrass(i,j)
+ postMessage({key,payload},payload?Object.values(payload).map(v=>v.buffer):[])
+ }`].join('\n')
+ let url=URL.createObjectURL(new Blob([body],{type:'text/javascript'}))
+ try{plantWorker=new Worker(url)}finally{URL.revokeObjectURL(url)}
+ plantWorker.onmessage=({data})=>{
+ waitingPlants.delete(data.key)
+ if(!vergeTiles.has(data.key))readyPlants.set(data.key,data.payload)
+ while(readyPlants.size>22)readyPlants.delete(readyPlants.keys().next().value)
+ }
+ plantWorker.onerror=()=>{plantWorker.terminate();plantWorker=null;waitingPlants.clear();readyPlants.clear()}
+ }catch{plantWorker=null}
+}
+function cropPeak(src,n,x,z,r,b=1){
+ let left=clamp(Math.floor(x)-r,0,n-1),top=clamp(Math.floor(z)-r,0,n-1)
+ let line=n*b,width=min(r*2+1,n-left)*b,height=min(r*2+1,n-top),base=top*line+left*b
+ let data=new src.constructor(width*height)
+ for(let y=0;y<height;y++)data.set(src.subarray(base+y*line,base+y*line+width),y*width)
+ return {data,base,line,width,top}
+}
+function grassAhead(x,z,a){
+ if(!workerActive){workerActive=true;launchGrass()}
+ if(!plantWorker||waitingPlants.size>=3)return
+ let C=cos(a),S=sin(a),best=1e6,target
+ let ix=Math.floor(x/24),iz=Math.floor(z/24)
+ for(let i=ix-4;i<=ix+4;i++)for(let j=iz-4;j<=iz+4;j++){
+ let u=i*24+12-x,v=j*24+12-z,along=C*u+S*v,r2=u*u+v*v
+ if(along<0||r2>96*96||r2<62*62)continue
+ let cost=(r2-62*62)/max(along,4)
+ if(cost>=best)continue
+ let key=i+','+j
+ if(vergeTiles.has(key)||readyPlants.has(key)||waitingPlants.has(key))continue
+ target={i,j,key};best=cost
+ }
+ if(!target)return
+ let {i,j,key}=target,u=i*24+12,v=j*24+12,items=[]
+ for(let k=tile(u-46);k<=tile(u+46);k++)for(let l=tile(v-46);l<=tile(v+46);l++){
+ let list=get(k,l).filter(o=>o.w||o.k==='house').map(o=>({w:o.w,k:o.k,p:o.w?o.p:null,x:o.x,y:o.y,u:o.u,v:o.v}))
+ items.push([idx(k,l),list])
+ }
+ target.items=items
+ target.c=cropPeak(central,2304,u*.5+1151.5,v*.5+1151.5,13)
+ target.r=cropPeak(regional,5504,u*.25+2751.5,v*.25+2751.5,9)
+ target.photos=photos.slice(0,2).map((src,n)=>{
+ let L=n?4096:3072,r=n?11200:1024
+ return cropPeak(src,L,(.5+u/(2*r))*L,(.5+v*72900/111200/(2*r))*L,n?6:23,4)
+ })
+ waitingPlants.add(key)
+ plantWorker.postMessage(target,[target.c,target.r,...target.photos].map(t=>t.data.buffer))
+}
+
+function wild(x,z,a){grassAhead(x,z,a);sweepField(x,z);groveLOD(x,z);
+ if(!weedMat){
+ weedMat=new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide})
+ weedMat.onBeforeCompile=sh=>{
+ sh.vertexShader=trailShader(sh)+sh.vertexShader.replace('#include <beginnormal_vertex>','vec3 objectNormal=vec3(0.,1.,0.);').replace('#include <begin_vertex>','#include <begin_vertex>\ntransformed.y-=uv.y*.73*rutAt(position.xz);transformed.y-=uv.y*smoothstep(14.,21.,distance(cameraPosition.xz,position.xz));')
+ sh.fragmentShader=sh.fragmentShader.replace('#include <normal_fragment_begin>','#include <normal_fragment_begin>\nnormal*=faceDirection;')
+ }}
+ let X=Math.floor((x+15*cos(a))/24),Z=Math.floor((z+15*sin(a))/24)
+ for(let [key,t]of vergeTiles)if(abs(t.i-X)>3||abs(t.j-Z)>3){if(t.obj){scene.remove(t.obj);t.obj.geometry.dispose()}if(t.plants){t.plants.removeFromParent();t.plants.geometry.dispose()}vergeTiles.delete(key)}
+ let todo=[]
+ for(let i=X-3;i<=X+3;i++)for(let j=Z-3;j<=Z+3;j++){
+ let key=i+','+j;if(vergeTiles.has(key)){let t=vergeTiles.get(key),dist=(i*24+12-x)**2+(j*24+12-z)**2;if(t.plants)t.plants.visible=dist<53*53;if(t.obj)t.obj.visible=dist<37*37;continue}
+ let dx=i*24+12-x,dz=j*24+12-z
+ if(dx*dx+dz*dz>62*62)continue;todo.push([hypot(dx,dz)-.37*(dx*cos(a)+dz*sin(a)),key,i,j])}
+ todo.sort((a,b)=>a[0]-b[0])
+ for(let [d,key,i,j] of todo.slice(0,vergeTiles.size&&todo[0]?.[0]>28?1:vergeTiles.size?3:12)){
+ let tileData={i,j};vergeTiles.set(key,tileData)
+ let cached=readyPlants.has(key),patch=cached?readyPlants.get(key):makeGrass(i,j)
+ if(cached){readyPlants.delete(key);plantHits++}
+ if(!patch)continue
+ let {pos,col,uv}=patch
  plantTile(tileData,patch);if(!pos.length)continue
  let geo=new T.BufferGeometry
- for(let [name,arr,size] of [['position',pos,3],['color',col,3],['uv',uv,2]])geo.setAttribute(name,new T.Float32BufferAttribute(arr,size))
+ for(let [name,arr,size] of [['position',pos,3],['color',col,3],['uv',uv,2]])geo.setAttribute(name,new T.BufferAttribute(arr,size))
  tileData.obj=mesh(geo,weedMat);tileData.obj.receiveShadow=true;tileData.obj.layers.set(2)
  }
 }
@@ -3169,7 +3295,8 @@ function hardwareShadows(){
  let dt=new T.DepthTexture(size,size,T.UnsignedIntType)
  dt.minFilter=dt.magFilter=T.LinearFilter;dt.compareFunction=T.LessEqualCompare
  sun.shadow.map=new T.WebGLRenderTarget(size,size,{depthTexture:dt,magFilter:T.NearestFilter,minFilter:T.NearestFilter})
- renderer.setRenderTarget(sun.shadow.map);renderer.clear();renderer.setRenderTarget(null);let chunks=T.ShaderChunk
+ renderer.setRenderTarget(sun.shadow.map);renderer.clear();
+ const gl=renderer.getContext();gl.drawBuffers([gl.NONE]);renderer.setRenderTarget(null);let chunks=T.ShaderChunk
  if(chunks.shadowmap_pars_fragment.includes('getSoftSun'))return
  chunks.shadowmap_pars_fragment=chunks.shadowmap_pars_fragment.replace('uniform sampler2D directionalShadowMap','uniform highp sampler2DShadow directionalShadowMap')+`
  // Pair adjacent taps of the original separable (1-f,1,1,f) kernel.
@@ -3206,10 +3333,10 @@ function develop(){
  float z=depth(v);
  vec3 c=sampleLight(v);
  vec2 d=v-.5;
- float r=length(d);
+ float radius2=dot(d,d);
  float distant=smoothstep(52.,220.,z)*(1.-smoothstep(600.,1200.,z));
  vec2 blur=px*(distant*1.6+1.6*(1.-smoothstep(1.,3.,z)));
- vec2 flow=d*r*r*rush*.068;
+ vec2 flow=d*radius2*rush*.068;
  vec3 soft=vec3(0.),halo=vec3(0.);
  bool defocus=blur.x>.035*px.x||rush>.015;float ao=0.;
  vec2 axis=vec2(.81,.59);
@@ -3226,8 +3353,8 @@ function develop(){
  ao+=max(0.,max(a,e))/(.09+max(0.,max(a,e)))*smoothstep(.015,.16,a+e)*(1.-smoothstep(radius,2.*radius,max(a,e)));}
  }
  if(defocus)c=mix(c,soft/6.,.78);
- vec3 a0=sampleLight(v-vec2(px.x,0.)),a1=sampleLight(v+vec2(px.x,0.));
- vec3 a2=sampleLight(v-vec2(0.,px.y)),a3=sampleLight(v+vec2(0.,px.y));
+ vec3 a0=min(vec3(3.),textureLodOffset(frameTex,v,0.,ivec2(-1,0)).rgb),a1=min(vec3(3.),textureLodOffset(frameTex,v,0.,ivec2(1,0)).rgb);
+ vec3 a2=min(vec3(3.),textureLodOffset(frameTex,v,0.,ivec2(0,-1)).rgb),a3=min(vec3(3.),textureLodOffset(frameTex,v,0.,ivec2(0,1)).rgb);
  vec3 weighted=(a0+a1+a2+a3)*.25;
  float contrast=length(c-weighted);
  vec3 dx=(a0+a1)*.5,dy=(a2+a3)*.5;
@@ -3252,7 +3379,7 @@ function develop(){
  float l=dot(c,vec3(.2126,.7152,.0722));
  c=mix(vec3(l),c,.96);
  c*=mix(vec3(.94,1.,1.07),vec3(1.09,1.03,.94),smoothstep(.025,.43,l)*warm);
- c*=1.13-.52*dot(d,d);
+ c*=1.13-.52*radius2;
  c=pow(max(c,vec3(0.)),vec3(1.075));
  vec3 hi=max(c-.59,0.);
  c=min(c,.59)+hi/(1.+hi*2.15);
@@ -3325,6 +3452,81 @@ function fleetDone(){
 }
 
 
+function makeRigidParts(v,root){
+ let groups=new Map,pack=new T.Group,original=[]
+ root.updateWorldMatrix(true,true)
+ let inv=root.matrixWorld.clone().invert()
+ root.traverseVisible(o=>{
+  if(!o.isMesh||o.children.length||o.isInstancedMesh)return
+  let m=o.material,g=o.geometry
+  if(!m||m.transparent||m.map||m.vertexColors||m.alphaTest||m.polygonOffset||!g.attributes.normal||m.onBeforeCompile!==T.Material.prototype.onBeforeCompile)return
+  let paintable=(m.isMeshLambertMaterial||m.isMeshBasicMaterial)&&m!==v.led&&!m.envMap&&(!m.emissive||m.emissive.getHex()===0)
+  if(!paintable&&m!==v.led)return
+  let key=[paintable?m.type:m.id,m.side,o.castShadow,o.receiveShadow,o.renderOrder,m.flatShading].join('/')
+  if(!groups.has(key))groups.set(key,{paintable,items:[]})
+  groups.get(key).items.push(o)
+ })
+ for(let {paintable,items} of groups.values()){
+  if(items.length<2)continue
+  let first=items[0],mat=first.material,g=new T.BufferGeometry
+  if(paintable){mat=mat.clone();mat.color.set(0xffffff);mat.vertexColors=true}
+  let count=0,total=0
+  for(let o of items){let a=o.geometry;count+=a.attributes.position.count;total+=a.index?.count??a.attributes.position.count}
+  let pos=new Float32Array(count*3),norm=new Float32Array(count*3),color=paintable?new Float32Array(count*3):null
+  let ix=count<65536?new Uint16Array(total):new Uint32Array(total),p=0,q=0,point=new T.Vector3
+  for(let o of items){
+   let a=o.geometry,M=new T.Matrix4().multiplyMatrices(inv,o.matrixWorld),N=new T.Matrix3().getNormalMatrix(M),reverse=M.determinant()<0
+   let length=a.index?.count??a.attributes.position.count
+   for(let j=0;j<length;j++){
+    let k=reverse?j+1-j%3+1-j%3:j
+    ix[q++]=p+(a.index?a.index.getX(k):k)
+   }
+   for(let j=0;j<a.attributes.position.count;j++,p++){
+    point.fromBufferAttribute(a.attributes.position,j).applyMatrix4(M).toArray(pos,p*3)
+    point.fromBufferAttribute(a.attributes.normal,j).applyNormalMatrix(N).toArray(norm,p*3)
+    if(color)o.material.color.toArray(color,p*3)
+   }
+   original.push(o)
+  }
+  g.setIndex(new T.BufferAttribute(ix,1));g.setAttribute('position',new T.BufferAttribute(pos,3));g.setAttribute('normal',new T.BufferAttribute(norm,3))
+  if(color)g.setAttribute('color',new T.BufferAttribute(color,3))
+  let draw=mesh(g,mat,pack);draw.castShadow=first.castShadow;draw.receiveShadow=first.receiveShadow;draw.renderOrder=first.renderOrder
+ }
+ return {root,pack,original}
+}
+const activePacks=[]
+function packVehicle(){
+ let v=cars[0]
+ if(!v||v.damage||v.mask||v.frame||v.onscreen?.damage||deforming.has(v))return
+ if(!v.rigidSets)v.rigidSets=[v.body,...v.wheels].map(g=>makeRigidParts(v,g))
+ for(let a of v.rigidSets){
+  if(!a.root.visible||!a.original.length||a.original.some(o=>!o.visible))continue
+  for(let o of a.original)o.visible=false
+  a.root.add(a.pack);activePacks.push(a)
+ }
+}
+function unpackVehicle(){
+ for(let {root,pack,original} of activePacks){
+  root.remove(pack);for(let o of original)o.visible=true
+ }
+ activePacks.length=0
+}
+let miniRoads=new WeakMap
+function paintRadar(x,y){
+ ctx.lineWidth=9;ctx.strokeStyle='#63757b'
+ for(let i=tile(x-260);i<=tile(x+260);i++)for(let j=tile(y-260);j<=tile(y+260);j++){
+ let list=get(i,j)
+ if(!list.length)continue
+ let path=miniRoads.get(list)
+ if(!path){
+  path=new Path2D
+  for(let o of list)if(o.w){path.moveTo(...o.p[0]);for(let k=1;k<o.p.length;k++)path.lineTo(...o.p[k])}
+  miniRoads.set(list,path)
+ }
+ ctx.stroke(path)
+ }
+}
+
 function three(){
 if(!renderer)init()
 sky.renderOrder=799;farGround.renderOrder=800;farGround.visible=true;lot.visible=arena;orbit+=wrap((keys.b?PI:look)-orbit)*.22;let {x,y:z}=me,a=angle+orbit,dx=cos(a),dz=sin(a),h=elev(x,z)
@@ -3342,7 +3544,7 @@ cam.rotateZ(dyn.roll*-.12+dyn.hit*.009*sin(clock*53));cam.fov=53+min(11,speed*.2
 sky.position.copy(cam.position);atmosphere(x,z,h)
 
 finishLine.visible=sel<4&&len-progress<300;if(finishLine.visible)position(finishLine,sample(len))
-reflectRoad();wild(x,z,a);fleetDraw();try{develop()}finally{fleetDone()}}
+reflectRoad();wild(x,z,a);fleetDraw();packVehicle();try{develop()}finally{unpackVehicle();fleetDone()}}
 function paveSquare(){
 let tex=texture(1024,1024,g=>{
 seed=1534;g.fillStyle='#726f68';g.fillRect(0,0,1024,1024)
@@ -3569,8 +3771,8 @@ if(!small){let dx=cos(me.a)*4,dz=sin(me.a)*4,g=(elev(x+dx,y+dz)-elev(x-dx,y-dz))
 box(230,base-35,183,31,ink+'db',6);label(Math.round(elev(x,y)+218)+' m n. m.',242,base-19,13,white);label((g>.05?'+':'')+g.toFixed(1).replace('.',',')+' %',400,base-19,14,'#ffc177','right')}
 if(msg&&W>350){let tag=small?184:230;box(tag,base+3,min(W-tag-2,msg.length*8+32),37,ink+"dc",6);label(msg,tag+12,base+21,13,surface?white:"#ffb376")}
 if(!small){let u=W-108,v=H-140;ctx.save();ctx.beginPath();ctx.arc(u,v,90,0,7);ctx.fillStyle=ink+'de';ctx.fill();ctx.clip();ctx.translate(u,v);ctx.rotate(-angle-PI/2);ctx.scale(.35,.35);ctx.translate(-x,-y)
-for(let i=tile(x-260);i<=tile(x+260);i++)for(let j=tile(y-260);j<=tile(y+260);j++)for(let o of get(i,j))if(o.w)line(o.p,'#63757b',9)
-for(let p of traffic)dot(p.x,p.y,6,p.wreck?'#ef6262':'#9ed0e3');if(sel<4)line(path,hot,11);if(arena)for(let r of ramps){dot(r.x,r.y,16,r.one?'#77dcff':hot);line([[r.x,r.y],[r.x+31*r.c,r.y+31*r.s]],white,5)}
+paintRadar(x,y)
+for(let p of traffic)if((p.x-x)**2+(p.y-y)**2<268*268)dot(p.x,p.y,6,p.wreck?'#ef6262':'#9ed0e3');if(sel<4)line(path,hot,11);if(arena)for(let r of ramps){dot(r.x,r.y,16,r.one?'#77dcff':hot);line([[r.x,r.y],[r.x+31*r.c,r.y+31*r.s]],white,5)}
 for(let b of bots)dot(b.x,b.y,10,b.c);dot(x,y,14,white);ctx.restore()}
 if(clock<.7&&sel<4){box(W/2-48,H*.35-45,96,90,ink+'ef',14);label(clock<0?Math.ceil(-clock):'JEĎ',W/2,H*.35,42,white,'center',900)}
 }
