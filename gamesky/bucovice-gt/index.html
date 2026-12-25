@@ -649,26 +649,58 @@ if(h.air){
 h.vz-=9.81*dt;h.alt+=h.vz*dt
 h.lift=h.alt-elev(me.x,me.y)
 h.pd-=.13*dt;h.pitch+=h.pd*dt;h.roll+=h.rd*dt
-for(let w of h.wheels){w.rim=(w.rim??me.v)*Math.exp(-dt*.08);w.spin+=w.rim*dt/.36;w.offset+=(-.086-w.offset)*dt*10}
+let airborne=chassisSpec()
+for(let i=0;i<4;i++){
+ let w=h.wheels[i],rear=i%2,r=rear?airborne.rearRadius:airborne.frontRadius
+ let rim=w.rim??me.v
+ if(keys.s||keys.arrowdown||rear&&keys[' '])rim=Math.sign(rim)*max(0,abs(rim)-dt*180)
+ w.rim=rim*Math.exp(-dt*.08);w.spin+=w.rim*dt/r;w.offset+=(-airborne.travel*.63-w.offset)*dt*10
+ w.load=0;w.travelSpeed=0
+}
 let foreTilt=(h.airSlope||0)+h.pitch,bankTilt=(h.airBank||0)+h.roll
- let C0=cos(me.a),S0=sin(me.a),contact=-Infinity,firstX=0,firstY=0
- for(let x of [-1.43,1.27])for(let y of [-.882,.882]){
- let road=elev(me.x+C0*x-S0*y,me.y+S0*x+C0*y)-elev(me.x,me.y)
- let gap=road-x*sin(foreTilt)-y*sin(bankTilt)
- if(gap>contact){contact=gap;firstX=x;firstY=y}}
- if(h.lift<=max(0,contact)&&(h.vz<1.6||h.lift<-.02)){
-let C=cos(me.a),S=sin(me.a),grade=(elev(me.x+C,me.y+S)-elev(me.x-C,me.y-S))*.5
+let C=cos(me.a),S=sin(me.a),contact=-Infinity,first=0
+let base=elev(me.x,me.y)
+for(let i=0;i<4;i++){
+ let w=h.wheels[i],fault=cars[0]?.frame?.legs[i]
+ let x=i%2?airborne.tail:airborne.nose,y=(i<2?-1:1)*airborne.track
+ let gap=elev(me.x+C*x-S*y,me.y+S*x+C*y)-base-x*sin(foreTilt)-y*sin(bankTilt)-w.offset-(fault?.gone?.26:(fault?.flat||0)*.105)
+ w.gap=gap
+ if(gap>contact){contact=gap;first=i}
+}
+let grade=(elev(me.x+C,me.y+S)-elev(me.x-C,me.y-S))*.5
 let cross=(elev(me.x-S,me.y+C)-elev(me.x+S,me.y-C))*.5
-let strike=clamp(me.v*grade+me.side*cross-h.vz,0,16)
-h.hitLock=.24;h.airSlope=h.airBank=undefined
-me.v=(me.v+grade*h.vz)/sqrt(1+grade*grade)
-h.bv=-min(2.48,strike*.245);h.pitch=clamp(foreTilt-Math.atan(grade),-.13,.13)
+let closing=me.v*grade+me.side*cross-h.vz
+if(h.lift<=max(0,contact)&&(closing>0||h.lift<-.02)){
+ let inv=1/(1+grade*grade+cross*cross)
+ let strike=clamp(closing*sqrt(inv),0,24),impulse=max(0,closing)*inv
+ let u=me.v-impulse*grade,v=me.side-impulse*cross
+ let horizontal=hypot(u,v)
+ let factor=horizontal>.01?hypot(horizontal,grade*u+cross*v)/horizontal:1
+ let loss=1-min(.15,strike*.0055)
+ me.v=u*factor*loss;me.side=v*factor*loss
+ let weight=0,mx=0,my=0,spread=airborne.travel+.014*strike
+ for(let i=0;i<4;i++){
+ let w=h.wheels[i],x=i%2?airborne.tail:airborne.nose,y=(i<2?-1:1)*airborne.track
+ let share=clamp(1-(contact-w.gap)/spread,0,1)*(i%2?1-airborne.front:airborne.front)
+ weight+=share;mx+=share*x;my+=share*y;w.impact=share
+ w.travelSpeed=clamp(strike*share,0,3.1)
+ }
+ mx/=weight;my/=weight
+ for(let w of h.wheels)w.impact=4*w.impact/weight-1
+ h.touchDown=min(1,strike*.34);h.hitLock=.24;h.airSlope=h.airBank=undefined
+ h.pitch=clamp(foreTilt-Math.atan(grade),-.13,.13)
  h.roll=clamp(bankTilt-Math.atan(cross),-.15,.15)
- h.rd=-h.roll*4+clamp(firstY*strike*min(.23,contact*.6),-1.6,1.6)
- h.bounce=clamp(contact*.53,0,.105);h.pressure=min(2.3,1+strike*.16)
-h.air=false;h.lift=0;h.pd=clamp(firstX*strike*.082,-1.34,1.34);h.hit=clamp(strike*.067,.14,.95);h.vz=0
-me.v*=1-min(.15,strike*.0055)
-if(strike>8.6)hitCar(Math.sign(firstX)*C,Math.sign(firstX)*S,(strike-7)*1.58,firstX)
+ h.rd=clamp(h.rd*.42-h.roll*3+my*strike*.29,-2.5,2.5)
+ h.pd=clamp(h.pd*.42+mx*strike*.27/airborne.iz,-1.8,1.8)
+ h.bounce=clamp(contact*.6,0,.105);h.bv=-min(3.6,strike*.32)
+ h.pressure=min(2.65,1+strike*.19);h.air=false;h.lift=0;h.hit=clamp(strike*.067,.04,.95);h.vz=0
+ h.landedOn=first;h.landingSpeed=strike
+ let severity=strike*(1+.23*abs(my)/airborne.track+.18*abs(mx)/airborne.base)*sqrt(.138/airborne.travel)
+ if(severity>8.6){
+ let x=first%2?airborne.tail:airborne.nose,y=(first<2?-1:1)*min(1,abs(my)/airborne.track)
+ let norm=hypot(1,y)
+ hitCar((Math.sign(x)*C-y*S)/norm,(Math.sign(x)*S+y*C)/norm,(severity-7)*1.58,x)
+ }
 
 
 let distance=hypot(me.x-h.launchX,me.y-h.launchY)
@@ -702,7 +734,7 @@ $('c').onlostpointercapture=()=>{dragX=null;look=0}
 function start(){clearTouch();if(!window.reliefReady)return;cleanTown();resetTape();selectedJump=0;points=chain=quiet=0;orbit=look=0;try{record=+localStorage.getItem('drift4')||0}catch{}document.activeElement.blur();
 try{if(!audio){audio=new AudioContext;osc=audio.createOscillator();volume=audio.createGain();volume.gain.value=0;osc.type='triangle';osc.connect(volume).connect(audio.destination);osc.start()}audio.resume()}catch{}
 return convoy.begin(startLocal)}
-function startLocal(placeOnline){towRelease();chosenPoint=null;leaveUnit();useCar(chosenCar);if(cars.length){dress(cars[0]);if(cars[0].rimID!==setups[activeCar][3]){for(let w of lowWheels||[])w.removeFromParent();lowWheels=null;cars[0].rimID=setups[activeCar][3]}}changeVehicle(true);
+function startLocal(placeOnline){physicsRemainder=0;towRelease();chosenPoint=null;leaveUnit();useCar(chosenCar);if(cars.length){dress(cars[0]);if(cars[0].rimID!==setups[activeCar][3]){for(let w of lowWheels||[])w.removeFromParent();lowWheels=null;cars[0].rimID=setups[activeCar][3]}}changeVehicle(true);
 path=routes[sel]||routes[0];len=path.len;if(!path.graphGrade)path.graphGrade=Array.from({length:Math.ceil(len/10)},(_,i)=>{let a=sample(i*10),b=sample(min(len,i*10+42));return clamp((elev(b.x,b.y)-elev(a.x,a.y))/42,-.22,.22)});clock=sel==4?0:-3;elapsed=penalty=progress=0;place();if(sel==4){me.x=59.9;me.y=-141;angle=me.a=-1.005}if(arena)padSpawn(0,true);if(placeOnline){Object.assign(me,placeOnline);angle=me.a}marks=[];trace=[];fogPuffs=[];serial++;travel=0;map=false;keys={};bots=mode||sel==4?[]:colors.map((c,i)=>({s:[6,-6,0][i],off:[-1.6,-1.6,-1.6][i],c,v:0,...sample([6,-6,0][i],-1.6)}))
 for(let v of cars)restore(v);while(parts.length)dropPart(0);damageTimer=noticeTime=0;shattered=detached=0;setupStreet();state='run';$('menu').hidden=$('panel').hidden=true;$('play').hidden=false;street='';surface=true}
 $('start').onclick=start
@@ -832,6 +864,56 @@ function footprint(x,z){
 }
 
 
+// Distances in m from the centre of mass. Iz/m in square metres.
+// Driven torque split is independent of the static weight distribution.
+const chassisData=[
+ // wheelbase, half track, front load, CG height, Iz/m, brake bias, brake force/m, wheel inertia factor, spring frequency, axle lock
+ [2.70,.882,.53,.53,1.76,.685,13.2,1,13.3,.055],
+ [2.70,.882,.48,.44,1.62,.65,13.8,.93,15.1,.07],
+ [2.70,.882,.595,.60,2.06,.72,12.7,1.03,11.9,.012],
+ [2.70,.882,.45,.57,1.68,.64,10.7,1.15,10.7,.008],
+ [2.70,.882,.54,.56,1.73,.69,13.5,1.18,13.7,.092],
+ [2.70,.882,.51,.49,1.66,.68,13.3,.99,14.4,.155],
+ [2.70,.07,.49,.65,.79,.74,12.6,1.58,15.2,0],
+ [2.70,.97,.38,1.02,2.34,.53,8.35,1.94,10.5,.105],
+ [2.84,.93,.49,1.13,3.55,.61,9.25,1.44,10.3,.048],
+ [4.04,.93,.43,1.17,4.92,.59,8.85,1.39,9.8,.022],
+ [2.70,.93,.52,.86,2.77,.66,10.2,1.22,11.2,.045]
+].map(([base,track,front,height,iz,bias,brakes,inertia,hz,lock],id)=>({
+ base,track,front,height,iz,bias,brakes,inertia,hz,lock,
+ nose:base*(1-front),tail:-base*front,
+ frontRadius:id===7?.45:id===8||id===9?.43:.36,
+ rearRadius:id===7?.67:id===8||id===9?.43:.36,
+ travel:id===7?.21:id>=8?.18:id===4?.175:id===1?.108:.138
+}))
+function chassisSpec(){
+ return chassisData[duty===2?8:duty===3?10:activeCar]
+}
+function axleLoads(h,s,f,roll){
+ // Transfer load between wheels before saturating the tyre forces. Lifted wheels
+ // cannot create additional normal force at the other three contact patches.
+ let sum=0,land=h.touchDown||0
+ for(let i=0;i<4;i++){
+ let w=h.wheels[i],fw=!(i%2),side=i<2?-1:1,share=fw?f:1-f
+ let split=fw?s.front+.026:1-s.front-.026
+ let normal=max(0,share*.5-side*split*roll)
+ let spring=w.spring
+ let load=max(0,normal+spring)*w.reach
+ if(land>0)load*=1+land*(w.impact||0)
+ sum+=load;w.load=load
+ }
+ let scale=h.pressure/max(.64,sum)
+ for(let i=0;i<4;i++)h.wheels[i].load*=scale
+}
+function axleDrag(h,s,tune,fw,i){
+ let w=h.wheels[i],other=h.wheels[i^2]
+ if(!s.lock||w.lastRim===undefined||other.lastRim===undefined)return 0
+ let driven=fw?tune.front:1-tune.front
+ if(!driven)return 0
+ let limit=driven*(.32+1.53*h.throttle)
+ return clamp((other.lastRim-w.lastRim)*s.lock,-limit,limit)
+}
+
 function tires(dt,m,h,items,D,cobble,gas,brake,hand){
 let v=m.v,q=m.side,U=abs(v),C=cos(m.a),S=sin(m.a),yaw=h.yaw,delta=m.steer
 if(!brake)h.holdBrake=false
@@ -839,7 +921,7 @@ if(brake&&v>.35)h.holdBrake=true
 let reverse=brake&&!h.holdBrake&&!gas&&v<.35,stopping=brake&&!reverse||gas&&v<-.28
 h.tracks=0;h.scrub=0
 let roughMean=h.roughMean||0,legRoll=0,legPitch=0
-let mod=duty?[0,0,0]:setups[activeCar],tune=garageCars[activeCar],groundSpeed=hypot(v,q),gear=h.gear,ratios=tune.ratios??=[525,348,257,205,169,143].map(n=>n*(53/tune.top))
+let spec=chassisSpec(),mod=duty?[0,0,0]:setups[activeCar],tune=garageCars[activeCar],groundSpeed=hypot(v,q),gear=h.gear,ratios=tune.ratios??=[525,348,257,205,169,143].map(n=>n*(53/tune.top))
 if(h.shift>0)h.shift-=dt
 if(h.shift<=0&&!reverse){
 if(gear<5&&U*ratios[gear]>6670){gear++;h.shift=.145}
@@ -848,14 +930,16 @@ h.gear=gear
 let rpm=clamp((.16*U+.84*(h.axleSpeed??U))*(reverse?585:ratios[gear])+(gas?385:0),880,7240)
 h.rpm+=(rpm-h.rpm)*(1-Math.exp(-dt*13))
 let torque=[7.35,6.12,4.78,3.98,3.23,2.77][gear]*(.83+.17*sin(PI*clamp((rpm-1000)/6250,0,1)))
-h.pedal=clamp((h.pedal||0)+(stopping?4.4:-7)*dt,0,1)
+h.pedal=clamp((h.pedal||0)+(stopping?(spec.iz>3?3.05:5.8):-9)*dt,0,1)
 h.throttle=clamp((h.throttle||0)+(gas&&!stopping?6.8:-10)*dt,0,1)
 let request=stopping?0:reverse?(U<9?-4.1:0):torque*tune.power*(1+mod[0]*.12)*(1+mod[1]*.135*fadeBand((rpm-2250)/2500))*(hauled?.61:1)*h.throttle*(h.shift>0?.14:1)*clamp((7300-rpm)/480,0,1)
-let front=clamp(.53-.0205*(.48*h.ax+.52*(h.pitch-(h.roadPitch||0))/.0068),.24,.82)
-let balance=clamp((activeCar===6?.002:.033)*(.54*h.ay+.46*(h.roll-h.roadRoll)/.0096),-.54,.54)
+let stiffness=[1,.79,1.26][mod[2]],loadCG=spec.height*(hauled?1.09:1)
+let front=clamp(spec.front-(hauled?.064:0)-loadCG*h.ax/(spec.base*9.81),.035,.965)
+let balance=activeCar===6?0:clamp(loadCG*h.ay/(19.62*spec.track),-.66,.66)
+h.touchDown=max(0,(h.touchDown||0)-dt*7)
 let Fx=0,Fy=0,moment=0,rough=0,edgeWheels=0,slipF=0,slipR=0,lateral=0,brakePulse=0
 let centerHeight=elev(m.x,m.y)
-let pitchRoad=(elev(m.x+C*1.35,m.y+S*1.35)-elev(m.x-C*1.35,m.y-S*1.35))/2.7
+let pitchRoad=(elev(m.x+C*spec.nose,m.y+S*spec.nose)-elev(m.x+C*spec.tail,m.y+S*spec.tail))/spec.base
 let bank=(elev(m.x-S,m.y+C)-elev(m.x+S,m.y-C))*.5
 let normal=1/sqrt(1+pitchRoad*pitchRoad+bank*bank)
 let dx=(C*v-S*q)*6/max(1,groundSpeed),dz=(S*v+C*q)*6/max(1,groundSpeed)
@@ -867,42 +951,47 @@ h.hitLock=max(0,(h.hitLock||0)-dt)
 h.pressure=(h.pressure??1)+(pressure-(h.pressure??1))*(1-Math.exp(-dt*14))
 h.grade=pitchRoad;h.bank=bank
 for(let i=0;i<4;i++){
- let fault=cars[0]?.frame?.legs[i],bent=fault?.bend||0,flat=fault?.flat||0;let wheel=h.wheels[i],s=i<2?-1:1,fw=!(i%2),x=activeCar===9?(fw?2.02:-2.02):fw?1.27:-1.43,y=(activeCar===6?.083:.882)*s
+ let fault=cars[0]?.frame?.legs[i],bent=fault?.bend||0,flat=fault?.flat||0;let wheel=h.wheels[i],s=i<2?-1:1,fw=!(i%2),x=fw?spec.nose:spec.tail,y=spec.track*s
  x-=fault?.back||0;y-=s*bent*.115;let wx=m.x+x*C-y*S,wz=m.y+x*S+y*C
  let ground=footprint(wx,wz),gravel=ground.loose>.5,mu=ground.mu,uneven=ground.rough
  let waterFilm=wet&&(ground.name==='ASFALT'||ground.name==='DLAŽBA')&&!h.active?standingWater(wx,wz):0
  let hydro=waterFilm*fadeBand((groundSpeed-11)/24)
  mu*=lightMode===4?.54:lightMode===5?.13+.15*standingWater(wx,wz):1-.36*hydro
  wheel.film=waterFilm;wheel.terrain=ground.name;wheel.mu=mu
+ wheel.x=x;wheel.y=y;wheel.wx=wx;wheel.wz=wz;wheel.ground=ground;wheel.hydro=hydro;wheel.lastRim=wheel.rim
+ wheel.radius=(fw?spec.frontRadius:spec.rearRadius)*(1-.24*flat)
  let contact=elev(wx,wz)-centerHeight-pitchRoad*x-bank*y+uneven-flat*.105-bent*.038+sin(wheel.spin)*flat*.021
  if(fault?.gone)contact-=.136;let previous=wheel.offset
  // Damped unsprung response, implicit integration of the wheel spring.
  let rate=73*tune.ride*[1,.74,1.32][mod[2]],loss=2*.76*rate
  wheel.travelSpeed=clamp(((wheel.travelSpeed||0)+dt*rate*rate*(contact-previous))/(1+loss*dt+dt*dt*rate*rate),-3.1,3.1)
  wheel.offset+=wheel.travelSpeed*dt
- let compression=clamp(wheel.offset-h.bounce-h.roll*y-h.pitch*x,-.145,.128)
- wheel.compression=compression;legPitch+=(fw?1:-1)*wheel.offset*.185;legRoll+=s*wheel.offset*.284
- let velocity=(wheel.offset-previous)/dt
- let stroke=velocity-h.bv-h.rd*y-h.pd*x
- let damping=(stroke>0?.025:.037)*stroke/(1+.31*abs(stroke))
- let stopForce=fadeBand((compression-.075)/.061)*.092-fadeBand((-compression-.095)/.055)*.061
- let undulation=clamp((wheel.offset-roughMean)*1.32+damping,-.125,.115)
- let rest=(fw?front:1-front)*.5
- let transfer=(fw?.54:.46)*balance
- let vertical=clamp((rest-s*transfer)*h.pressure+undulation+stopForce,0,.81)
- if(h.pressure<.09)vertical*=h.pressure/.09
- wheel.load=vertical;if(gravel&&!h.active&&!fault?.gone&&vertical>.035&&groundSpeed>.27)compressGrass(wx,wz,vertical)
+ let limit=spec.travel,stroke=wheel.travelSpeed-h.bv-h.rd*y-h.pd*x
+ let compression=wheel.offset-h.bounce-h.roll*y-h.pitch*x
+ wheel.compression=clamp(compression,-limit,limit)
+ wheel.reach=1-fadeBand((-compression-limit*.78)/(.42*limit))
+ let damping=(stroke>0?.024:.036)*sqrt(stiffness)*stroke/(1+.24*abs(stroke))
+ let bump=fadeBand((compression/limit-.64)/.44)
+ wheel.spring=clamp((wheel.offset-roughMean)*1.47*stiffness+damping+.15*bump,-.22,.28)
+ legPitch+=(fw?1:-1)*wheel.offset/(2*spec.base)
+ if(activeCar!==6)legRoll+=s*wheel.offset/(4*spec.track)
+ }
+ axleLoads(h,spec,front,balance)
+ for(let i=0;i<4;i++){
+ let fault=cars[0]?.frame?.legs[i],bent=fault?.bend||0,flat=fault?.flat||0,fw=!(i%2),s=i<2?-1:1
+ let wheel=h.wheels[i],{x,y,wx,wz,ground,hydro,mu,load:vertical}=wheel,gravel=ground.loose>.5
+ if(gravel&&!h.active&&!fault?.gone&&vertical>.035&&groundSpeed>.27)compressGrass(wx,wz,vertical)
  let grip=(fault?.gone?0:(1-.52*flat-.15*bent))*9.81*mu*vertical*(activeCar===7&&gravel?1.36:activeCar===4&&gravel?1.16:activeCar===5&&!fw?.91:1)*clamp(1.075-.30*vertical,.82,1.08)
  rough+=wheel.offset*.25;lateral+=s*wheel.offset*.25
  if(gravel)edgeWheels++
- let a=fw?atan2(2.7*sin(delta),2.7*cos(delta)-y*sin(delta)):0
+ let a=fw?atan2(spec.base*sin(delta),spec.base*cos(delta)-y*sin(delta)):0
  a+=(fault?.toe||0)+bent*.014*sin(wheel.spin);wheel.steer=a
  let u=(v-yaw*y)*cos(a)+(q+yaw*x)*sin(a),side=(q+yaw*x)*cos(a)-(v-yaw*y)*sin(a)
  let slip=atan2(side,max(2.5,abs(u)))
  // Effective spinning mass divided by vehicle mass. Integrate rim speed in m/s.
- let inertia=fw?.014:.016,rim=wheel.rim??u
- let drive=(fault?.gone?0:request)*(1-(cars[0]?.frame?.engine||0))*(fw?tune.front:1-tune.front)*.5
- let brakeForce=(stopping?14.4*h.pedal*(fw?.68:.32)*.5:0)+(hand&&!fw?6.7:0)+flat*.36+bent*.105
+ let inertia=(fw?.014:.016)*spec.inertia,rim=wheel.rim??u
+ let drive=(fault?.gone?0:request)*(1-(cars[0]?.frame?.engine||0))*(fw?tune.front:1-tune.front)*.5+axleDrag(h,spec,tune,fw,i)
+ let brakeForce=(stopping?spec.brakes*h.pedal*(fw?spec.bias:1-spec.bias)*.5*(hauled?.78:1):0)+(hand&&!fw?6.7:0)+flat*.36+bent*.105
  let count=Math.ceil(dt/.0011),sub=dt/count,longitudinal=0,corner=0
  let rawSlip=side/max(abs(u),3.1)
  // Relaxation length in metres, with a shorter time constant near standstill.
@@ -912,10 +1001,15 @@ for(let i=0;i<4;i++){
  if(vertical<.012||fault?.gone||abs(u)<2.5||abs(rawSlip-history)>1.05)history=rawSlip
  wheel.lateralFlex=history+(rawSlip-history)*follow
  let paved=ground.name==="ASFALT"?1-ground.loose:0;let lat=wheel.lateralFlex*(fw?10.9+1.55*paved:12.1+3.45*paved)
- let release=gravel?.205+.106*ground.turf:wet?.24+.088*hydro:.155
+ let release=lightMode===5?.31:lightMode===4?.25:gravel?.205+.106*ground.turf:wet?.24+.088*hydro:.155
  for(let j=0;j<count;j++){
  let scale=max(3.1,abs(u),abs(rim)),sx=(rim-u)*13.2/scale
  let sy=lat*max(3.1,abs(u))/scale
+ // A locked contact patch slides along its actual velocity vector.
+ if(brakeForce>0&&abs(u)>1.25){
+ let slide=fadeBand((.42-abs(rim/u))/.39)
+ sy+=slide*(side*13.2/scale-sy)
+ }
  let combined=sqrt(sx*sx+sy*sy)
  let peak=(1-release*clamp((combined-2.1)*.19,0,1))
  let coef=grip*peak*(combined>.0001?Math.tanh(combined)/combined:1)
@@ -946,7 +1040,7 @@ for(let i=0;i<4;i++){
  let ax=longitudinal*cos(a)-corner*sin(a),ay=corner*cos(a)+longitudinal*sin(a)
  Fx+=ax;Fy+=ay;moment+=x*ay-y*ax
  if(fw)slipF=max(slipF,abs(slip));else slipR=max(slipR,abs(slip))
- wheel.spin+=dt*rim/.36
+ wheel.spin+=dt*rim/wheel.radius
 }
 h.roughMean=rough
 h.axleSpeed=h.wheels.reduce((v,w,i)=>v+abs(w.rim)*(activeCar?(i%2?1-tune.front:tune.front)*.5:.25),0)
@@ -954,12 +1048,12 @@ h.thrust=Fx;h.crossforce=Fy
 
 
 h.locked=brakePulse>0;h.loose=edgeWheels;h.roadRoll=legRoll;h.roadPitch=legPitch
-h.bv+=dt*(176*(rough-h.bounce+.048*(1-h.pressure))-(h.bv>0?14.8:17.4)*h.bv)
+let omega=spec.hz*sqrt(stiffness);h.bv+=dt*(omega*omega*(rough-h.bounce+.048*(1-h.pressure))-(h.bv>0?1.05:1.28)*omega*h.bv)
 h.bounce=clamp(h.bounce+dt*h.bv,-.105,.105)
 let drag=.008+U*.00059
 Fx-=drag*v+9.81*pitchRoad*normal;if(h.active)Fx-=9.81*sin(h.pitch)
 Fx-=Math.sign(v)*min(.14+(!gas&&!reverse&&!stopping?.09+h.rpm*.000074:0),U/dt)
-return {ax:Fx,ay:Fy-bank*normal*min(9.81,groundSpeed*1.65),yawForce:moment/1.76,sf:slipF,sr:slipR,reverse,stopping}
+return {ax:Fx,ay:Fy-bank*normal*min(9.81,groundSpeed*1.65),yawForce:moment/spec.iz,sf:slipF,sr:slipR,reverse,stopping}
 }
 
 
@@ -1100,7 +1194,7 @@ function roadside(m,h){
 
 function collision(m,nx,ny,tripped=false,offset=0,rail=false){
 let h=dyn,c=cos(m.a),s=sin(m.a),f=c*nx+s*ny,l=-s*nx+c*ny
-let arm=offset*l,inertia=1.83,impact=-(m.v*f+m.side*l+h.yaw*arm)
+let arm=offset*l,inertia=chassisSpec().iz,impact=-(m.v*f+m.side*l+h.yaw*arm)
 if(impact<=0)return
 let side=m.side,bounce=rail?.045:.07+.21*Math.exp(-impact*.12)
 let kick=(1+bounce)*impact/(1+arm*arm/inertia)
@@ -1111,7 +1205,7 @@ m.v+=kick*f-scrape*l;m.side+=kick*l+scrape*f
 h.yaw=clamp(h.yaw+(arm*kick+tangentArm*scrape)/inertia,-5.7,5.7)
 h.hit=min(1,kick*.09);h.pd+=clamp(f*kick*.105,-2,2)
 
-let trip=abs(side)*(tripped?.56:.19)+kick*abs(l)*.13
+let trip=(abs(side)*(tripped?.56:.19)+kick*abs(l)*.13)*sqrt(chassisSpec().height/.53)
 if(!h.air&&!h.tip&&trip>5.3&&impact>5){
  h.tip=-Math.sign(side||-l)*.001;h.spin=-Math.sign(side||-l)*min(9.7,trip*.79);h.vz=min(4,trip*.34);h.lift=.02;h.roll=h.pitch=0
 }else h.rd+=l*min(1.75,kick*.085)}
@@ -1254,13 +1348,13 @@ h.yaw+=dt*(yawForce-h.yaw*.45)
 h.yaw=clamp(h.yaw,-2.9,2.9)
 if(U<.05&&abs(q)<.05)h.yaw*=Math.exp(-dt*12)
 let turn=h.yaw*dt,V=v+ax*dt,Q=q+ay*dt
-m.v=clamp(V*cos(turn)+Q*sin(turn),-18,garageCars[activeCar].top*(duty?1:1+.04*setups[activeCar][0]+.03*setups[activeCar][1])*(hauled?.48:1));m.side=Q*cos(turn)-V*sin(turn)
+m.v=V*cos(turn)+Q*sin(turn);let cap=garageCars[activeCar].top*(duty?1:1+.04*setups[activeCar][0]+.03*setups[activeCar][1])*(hauled?.48:1);if(m.v>cap)m.v-=min(m.v-cap,dt*(1.3+.38*(m.v-cap)));if(m.v< -18)m.v+=min(-18-m.v,dt*3);m.side=Q*cos(turn)-V*sin(turn)
 if(U<.16&&!gas&&!reverse&&(abs(h.grade)<.018||hand||brake)&&abs(q)<.15){
  m.v=m.side=0;h.yaw=0;for(let w of h.wheels)w.rim=0}
-if(reverse&&v< -9)m.v=max(m.v,-9)
+if(reverse&&v< -9)m.v+=min(max(0,-9-m.v),dt*2)
 h.ax+=dt*13*(h.thrust-h.ax);h.ay+=dt*13*(h.crossforce-h.ay)
 h.rd+=dt*(102*(.0096*garageCars[activeCar].roll*[1,1.24,.74][duty?0:setups[activeCar][2]]*h.ay+h.roadRoll*.74-h.roll)-12.1*h.rd)
-h.pd+=dt*(118*(.0068*h.ax+h.roadPitch-h.pitch)-14.1*h.pd)
+let frameSpec=chassisSpec(),pitchRate=frameSpec.hz*.82*[1,.88,1.14][duty?0:setups[activeCar][2]];h.pd+=dt*(pitchRate*pitchRate*(.0068*h.ax*clamp(frameSpec.height*5.1/frameSpec.base,.72,1.5)+h.roadPitch-h.pitch)-1.29*pitchRate*h.pd)
 h.roll=clamp(h.roll+dt*h.rd,-.153,.153);h.pitch=clamp(h.pitch+dt*h.pd,-.113,.113)
 h.front=abs(sf);h.back=abs(sr)
 h.slip=max(U,abs(q),h.axleSpeed)>2.7?h.scrub:0
@@ -1788,7 +1882,7 @@ let closing=max(0,other-rv),inv=([.29,3.3,5.3,5.6,2.4][activeCar-6]||1)/(p.mass|
 me.x+=nx*amount;me.y+=ny*amount
 if(!bot){p.x-=nx*(sep-dist-amount);p.y-=ny*(sep-dist-amount)}
 if(closing<.2)return
-let armA=a1*l,armB=a2*L,ia=1/1.83,ib=inv/1.71
+let armA=a1*l,armB=a2*L,ia=1/chassisSpec().iz,ib=inv/1.71
 let impulse=min(54,(1.08+.21*Math.exp(-closing*.12))*closing/(1+inv+ia*armA**2+ib*armB**2))
 let ta=a1*f-.97,tb=a2*(nx*c+ny*s)+.97
 let vt=-me.v*l+me.side*f+dyn.yaw*ta-(p.wreck?-p.wx*ny+p.wy*nx+p.spin*tb:-p.v*L)
@@ -2217,7 +2311,7 @@ for(let b of v.bump){b.visible=true;b.rotation.set(0,0,0);b.position.y=.338}
 for(let o of v.extras){o.removeFromParent();o.geometry.dispose();o.material.dispose()}v.extras=[]}
 function repair(){towRelease();let frame=cars[0].frame
 if(frame?.pinned){me.x+=sin(me.a)*frame.side*frame.bend*1.14;me.y-=cos(me.a)*frame.side*frame.bend*1.14;dyn.yaw=0}
-restore(cars[0]);for(let wheel of dyn.wheels){wheel.rim=undefined;wheel.lateralFlex=undefined;wheel.offset=0;wheel.compression=0}dyn.roadPitch=dyn.roadRoll=0;notice='Auto opraveno';noticeTime=elapsed+1.6;dyn.hit=0}
+restore(cars[0]);for(let wheel of dyn.wheels){wheel.rim=undefined;wheel.lateralFlex=undefined;wheel.travelSpeed=0;wheel.impact=0;wheel.offset=0;wheel.compression=0}dyn.roadPitch=dyn.roadRoll=0;notice='Auto opraveno';noticeTime=elapsed+1.6;dyn.hit=0}
 function crackMaterial(){
 if(!brokenTex)brokenTex=new T.MeshPhongMaterial({side:T.DoubleSide,map:texture(512,256,g=>{
 g.fillStyle='#283948';g.fillRect(0,0,512,256);g.lineWidth=1.4
@@ -3981,7 +4075,7 @@ function useCar(id){
  restore(old);old.group.visible=false;old.spares=lowWheels
  garageCache[activeCar]=old
  let car=garageCache[id]||(garageCache[id]=auto(garageCars[id].color,7+id,id))
- activeCar=id;lowWheels=car.spares;cars[0]=car;car.group.visible=true
+ activeCar=id;dyn=initMotion();lowWheels=car.spares;cars[0]=car;car.group.visible=true
  restore(car);car.body.add(lightRig);dress(car);resetTape()
 }
 function buildRide(body,id,paint,led,far=false){if(id>=6)return buildSpecial(body,id,paint,led)
@@ -5372,9 +5466,9 @@ if(msg&&W>350){let tag=small?184:230;box(tag,base+3,min(W-tag-2,msg.length*8+32)
 cityRadar(small);
 if(clock<.7&&sel<4){box(W/2-48,H*.35-45,96,90,ink+'ef',14);label(clock<0?Math.ceil(-clock):'JEĎ',W/2,H*.35,42,white,'center',900)}
 }
-let last=0
+let last=0,physicsRemainder=0
 function frame(t){tuneFrame(t-last);let dt=min(.08,(t-last)/1000);last=t
-if(state=="film")replayFrame(dt);if(state=='run'){if(!map)while(dt>0&&state=='run'){let d=min(dt,1/180);step(d);dt-=d}render();if(!flight)recordFrame()}
+if(state=="film")replayFrame(dt);if(state=='run'){if(!map){physicsRemainder+=dt;while(physicsRemainder>=1/180&&state==='run'){step(1/180);physicsRemainder-=1/180}}render();if(!flight)recordFrame()}
 if(volume){soundFX();volume.gain.value=state=='run'&&!map&&!mute?(flight?.035+.023*sin(clock*120):.045):0;}
 requestAnimationFrame(frame)}
 onresize=()=>{clearTouch();if(!window.reliefReady)return;W=c.width=innerWidth;H=c.height=innerHeight;if(state=='menu')overview();else render()}
