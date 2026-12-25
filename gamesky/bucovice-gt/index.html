@@ -68,6 +68,14 @@
 @media(max-height:360px) and (orientation:landscape){#menu{gap:4px;padding-top:4px}#network{padding:7px}#menu h1{font-size:22px}#menu .cta{font-size:16px}}
 @media(max-height:302px) and (orientation:landscape){#menu h1{display:none}#menu{padding-bottom:21px}}
 @media(pointer:fine) and (min-width:900px){#networkBadge{top:102px}}
+
+#swap{position:absolute;top:15px;right:183px;background:#10222be8;color:#80ffe4;font-size:13px;font-weight:bold;padding:12px;border-radius:8px}
+.mobile #play #swap{right:calc(max(9px,env(safe-area-inset-right)) + 201px);width:74px}
+.mobile #play.flying #swap{right:calc(max(9px,env(safe-area-inset-right)) + 115px)}
+#touch #altKeys,.flying #touch #hand{display:none}
+.flying #touch #altKeys{display:flex;position:absolute;right:0;bottom:calc(var(--ph) + 7px);height:48px;width:var(--width);pointer-events:auto;gap:6px}
+#touch #altKeys button{flex:1;background:#17303cee;color:#8cffdc;border:1px solid #78ffe592;border-radius:12px;padding:0;font-size:12px}
+#touch #altKeys button.held{background:#ff7144;color:#fff}
 #appbar{display:flex;justify-content:space-between;align-items:center}#appbar a{align-self:center!important}#installGame{color:#ffad86;padding:8px 12px;background:#213b47;border-radius:6px;font-size:13px;font-weight:bold}#howInstall{max-width:min(360px,92vw);max-height:92dvh;background:#10222b;color:white;border:0;border-radius:14px;padding:20px;touch-action:pan-y}#howInstall::backdrop{background:#07141edd}#howInstall img{width:50px;border-radius:11px;vertical-align:middle;margin-right:12px}#howInstall p{margin:14px auto;line-height:1.45}#howInstall button{padding:10px;width:100%}</style>
 <canvas id=road></canvas><canvas id=c></canvas><section id=menu><div id=appbar><a href="/gamesky/" style="color:#ff9367;font:700 13px system-ui;text-decoration:none;align-self:start">← Gamesky</a><button id=installGame hidden>＋ Na plochu</button></div>
 <div class="tag logo">Jižní Morava &nbsp; / &nbsp; GT</div>
@@ -76,7 +84,7 @@
 <div id=opts><button id=weather></button><button id=density></button></div>
 <div id=graphics></div><div id=go><button data-full aria-label="Celá obrazovka">⛶</button><button class=cta id=start>Na start &nbsp; →</button></div><p id=hint>Otoč mobil na šířku · Řiď tahem levého palce</p>
 <p id=help>WASD / šipky · Mezerník ruční brzda · Po zastavení znovu S pro couvání<br>Bez ABS · Delší stisk brzdy může zablokovat kola<br>F oprava · R návrat · C kamera · M mapa · T záznam</p></section>
-<div id=film hidden><button id=freeze>Ⅱ</button><input id=scrub type=range min=0 step=0.01 value=0 aria-label="Čas záznamu"><button id=rate>0,5×</button><button id=shot>Kamera</button><button id=exitFilm>Zpět</button></div><div id=play hidden><div id=networkBadge hidden></div><button id=review title="Zpomalit posledních 7,5 s (T)">↺ Záznam</button><button id=pause>Ⅱ</button><button id=atlas style="display:none">Mapa</button><div id=rampList hidden></div><div id=touch><div id=axis><i>‹</i><b>‖</b><i>›</i></div><button id=hand>Ruční brzda</button><div id=pedals><button id=stopPedal>Brzda</button><button id=gasPedal>Plyn</button></div></div></div><dialog id=howInstall><img src="./gt-180.png" alt=""><b>Bučovice GT na ploše</b><p id=installHelp></p><form method=dialog><button class=cta>Zavřít</button></form></dialog><script>{document.getElementById('installGame').hidden=!(navigator.maxTouchPoints||matchMedia('(pointer:coarse)').matches); let installOffer
+<div id=film hidden><button id=freeze>Ⅱ</button><input id=scrub type=range min=0 step=0.01 value=0 aria-label="Čas záznamu"><button id=rate>0,5×</button><button id=shot>Kamera</button><button id=exitFilm>Zpět</button></div><div id=play hidden><button id=swap>Vrtulník</button><div id=networkBadge hidden></div><button id=review title="Zpomalit posledních 7,5 s (T)">↺ Záznam</button><button id=pause>Ⅱ</button><button id=atlas style="display:none">Mapa</button><div id=rampList hidden></div><div id=touch><div id=altKeys><button id=descend>↓ Dolů</button><button id=ascend>↑ Nahoru</button></div><div id=axis><i>‹</i><b>‖</b><i>›</i></div><button id=hand>Ruční brzda</button><div id=pedals><button id=stopPedal>Brzda</button><button id=gasPedal>Plyn</button></div></div></div><dialog id=howInstall><img src="./gt-180.png" alt=""><b>Bučovice GT na ploše</b><p id=installHelp></p><form method=dialog><button class=cta>Zavřít</button></form></dialog><script>{document.getElementById('installGame').hidden=!(navigator.maxTouchPoints||matchMedia('(pointer:coarse)').matches); let installOffer
 const installBtn=document.getElementById('installGame'),instructions=document.getElementById('howInstall')
 const installed=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone
 if(installed())installBtn.hidden=true
@@ -220,7 +228,7 @@ let turn=abs(wrap(sample(s+d+12).a-sample(s+d-3).a))
 target=min(target,sqrt((wet?.69:1)*(111/max(.05,turn)+(14+min(0,roadPitch)*19)*d)))}
 return target*.875}
 function place(){dyn=initMotion();me={...sample(progress,1.3),v:0,side:0,steer:0};angle=me.a;speed=0}
-function recover(){if(state!="run")return;resetTape();restore(cars[0]);if(arena){padSpawn(closestJump().id);return}dyn=initMotion();if(state!='run')return;if(sel==4){let best=Infinity;for(let [w,n,p]of roads)for(let i=1;i<p.length;i++){let [d,t,a]=project(me.x,me.y,p[i-1],p[i]);if(d<best){best=d;me.next={x:p[i-1][0]*(1-t)+p[i][0]*t,y:p[i-1][1]*(1-t)+p[i][1]*t,a}}}if(cos(me.next.a-me.a)<0)me.next.a+=PI;me={...me.next,v:0,side:0,steer:0};angle=me.a;if(convoy.occupied(me.x,me.y))convoy.relocate(0)}else{place();penalty+=3}}
+function recover(){if(state!="run")return;changeVehicle(true);resetTape();restore(cars[0]);if(arena){padSpawn(closestJump().id);return}dyn=initMotion();if(state!='run')return;if(sel==4){let best=Infinity;for(let [w,n,p]of roads)for(let i=1;i<p.length;i++){let [d,t,a]=project(me.x,me.y,p[i-1],p[i]);if(d<best){best=d;me.next={x:p[i-1][0]*(1-t)+p[i][0]*t,y:p[i-1][1]*(1-t)+p[i][1]*t,a}}}if(cos(me.next.a-me.a)<0)me.next.a+=PI;me={...me.next,v:0,side:0,steer:0};angle=me.a;if(convoy.occupied(me.x,me.y))convoy.relocate(0)}else{place();penalty+=3}}
 let audio,osc,volume,travel=0
 let arena=false,lot,points=0,chain=0,quiet=0,record=0,orbit=0,dragX=null,look=0,selectedJump=0,jumpText='',jumpUntil=0
 let ramps=[
@@ -392,7 +400,7 @@ $('c').onlostpointercapture=()=>{dragX=null;look=0}
 function start(){clearTouch();if(!window.reliefReady)return;cleanTown();resetTape();selectedJump=0;points=chain=quiet=0;orbit=look=0;try{record=+localStorage.getItem('drift4')||0}catch{}document.activeElement.blur();
 try{if(!audio){audio=new AudioContext;osc=audio.createOscillator();volume=audio.createGain();volume.gain.value=0;osc.type='triangle';osc.connect(volume).connect(audio.destination);osc.start()}audio.resume()}catch{}
 return convoy.begin(startLocal)}
-function startLocal(placeOnline){
+function startLocal(placeOnline){changeVehicle(true);
 path=routes[sel]||routes[0];len=path.len;if(!path.graphGrade)path.graphGrade=Array.from({length:Math.ceil(len/10)},(_,i)=>{let a=sample(i*10),b=sample(min(len,i*10+42));return clamp((elev(b.x,b.y)-elev(a.x,a.y))/42,-.22,.22)});clock=sel==4?0:-3;elapsed=penalty=progress=0;place();if(sel==4){me.x=59.9;me.y=-141;angle=me.a=-1.005}if(arena)padSpawn(0,true);if(placeOnline){Object.assign(me,placeOnline);angle=me.a}marks=[];trace=[];fogPuffs=[];serial++;travel=0;map=false;keys={};bots=mode||sel==4?[]:colors.map((c,i)=>({s:[6,-6,0][i],off:[-1.6,-1.6,-1.6][i],c,v:0,...sample([6,-6,0][i],-1.6)}))
 for(let v of cars)restore(v);while(parts.length)dropPart(0);damageTimer=noticeTime=0;shattered=detached=0;setupStreet();state='run';$('menu').hidden=$('panel').hidden=true;$('play').hidden=false;street='';surface=true}
 $('start').onclick=start
@@ -402,25 +410,25 @@ $('panel').innerHTML='<h2>'+title+'</h2><p>'+desc+'</p>'+qualities()+'<div class
 (touchUI?'<button onclick="resume();repair()">Opravit</button><button onclick="resume();recover()">Vrátit auto</button><button onclick="view=(view+1)%3;resume()">Kamera</button>':'')+
 (arena?'<button onclick="resume();padSpawn((selectedJump+1)%10)">Další rampa</button>':'')+
 '<button onclick="start()">Jet znovu</button><button onclick="menu()">Nabídka</button><button data-full>⛶ Obrazovka</button></div><button class=cta onclick="resume()">Pokračovat</button>'}
-function pause(){if(state=='run'){map=false;render();dialog('Pauza',touchUI?'Tahem vlevo řídíš. Pro couvání po zastavení znovu stiskni brzdu.':'Šipky / WASD · Mezerník ruční brzda<br>T záznam · R návrat · M mapa · Z zvuk · C kamera<br>Táhni myší pro rozhlížení · B pohled zpět<br>F oprava auta'+(arena?' · J další rampa':''))}else if(state=='pause')resume()}
+function pause(){if(state=='run'){map=false;render();dialog('Pauza',flight?(touchUI?'Tahem vlevo otáčíš vrtulníkem. Nahoru a dolů měníš výšku.':'W S let · A D otáčení · Q E náklon<br>Mezerník stoupá · Shift klesá · H auto po přistání'):touchUI?'Tahem vlevo řídíš. Pro couvání po zastavení znovu stiskni brzdu.':'Šipky / WASD · Mezerník ruční brzda<br>T záznam · R návrat · M mapa · Z zvuk · C kamera<br>Táhni myší pro rozhlížení · B pohled zpět<br>F oprava auta'+(arena?' · J další rampa':''))}else if(state=='pause')resume()}
 
 function resume(){state='run';$('panel').hidden=true;$('play').hidden=false}
 $('pause').onclick=pause
 let mute=false
-onkeydown=e=>{let k=e.key.toLowerCase();if(state==='film'){e.preventDefault();filmKey(k);return}if(state==='run'&&k==='t'&&!map&&!e.repeat){openReplay();return}keys[k]=true;if(e.repeat)return;if(state=='run'&&[' ','arrowup','arrowdown','arrowleft','arrowright'].includes(k))e.preventDefault();if(k=='escape'||k=='p')pause();if(arena&&state=='run'&&k=='j'){padSpawn((selectedJump+1)%10);return}if(arena&&map&&state=='run'&&/^[0-9]$/.test(k)){padSpawn((Number(k)+9)%10);return}if(k=='f'&&state=='run'&&!map)repair();if(k=='r'&&!map&&clock>=0)recover();if(k=='c')view=(view+1)%3;if(k=='z')mute=!mute;if(k=='m'&&state=='run')toggleMap();if(k=='enter'&&state=='menu'&&e.target.tagName!='BUTTON')start()}
+onkeydown=e=>{let k=e.key.toLowerCase();if(state==='film'){e.preventDefault();filmKey(k);return}if(state==='run'&&k==='h'&&!e.repeat){changeVehicle();return}if(flight&&['t','f'].includes(k))return;if(state==='run'&&k==='t'&&!map&&!e.repeat){openReplay();return}keys[k]=true;if(e.repeat)return;if(state=='run'&&[' ','arrowup','arrowdown','arrowleft','arrowright'].includes(k))e.preventDefault();if(k=='escape'||k=='p')pause();if(arena&&state=='run'&&k=='j'){padSpawn((selectedJump+1)%10);return}if(arena&&map&&state=='run'&&/^[0-9]$/.test(k)){padSpawn((Number(k)+9)%10);return}if(k=='f'&&state=='run'&&!map)repair();if(k=='r'&&!map&&clock>=0)recover();if(k=='c')view=(view+1)%3;if(k=='z')mute=!mute;if(k=='m'&&state=='run')toggleMap();if(k=='enter'&&state=='menu'&&e.target.tagName!='BUTTON')start()}
 onkeyup=e=>keys[e.key.toLowerCase()]=false
 function toggleMap(){clearTouch();map=!map;syncMap();keys={};if(map)overview()}
 $('atlas').onclick=toggleMap
 onblur=()=>{keys={};if(state=='run')pause()}
 let axisPointer=null,touchSteer=0,held=new Map(),mapShown=false
-function syncMap(){
+function syncMap(){if(mapShown!==map)airControls();
 if(mapShown===map)return
 mapShown=map;$('rampList').hidden=!(touchUI&&arena&&map)
 if(!$('rampList').hidden)$('rampList').innerHTML=ramps.map(r=>'<button onclick="padSpawn('+r.id+')" class="'+(r.one?'flip':'')+'"><b>'+(r.id+1)+'</b>'+r.n+'</button>').join('');$('touch').hidden=map;$('review').hidden=map;$('atlas').textContent=map?'Zpět':'Mapa'
 }
 function pedals(){
 let set=new Set(held.values())
-for(let [k,id] of [['arrowup','gasPedal'],['arrowdown','stopPedal'],[' ','hand']]){
+for(let [k,id] of [['arrowup','gasPedal'],['arrowdown','stopPedal'],[' ','hand'],[' ','ascend'],['shift','descend']]){
 keys[k]=set.has(k);$(id).classList.toggle('held',!!keys[k])
 }}
 function steerTo(x){
@@ -431,7 +439,7 @@ function clearTouch(){
 if(axisPointer!==null){axisPointer=null;steerTo(0)}
 if(held.size){held.clear();pedals()}
 }
-for(let id of ['axis','pedals','hand']){
+for(let id of ['axis','pedals','hand','altKeys']){
 let el=$(id)
 function move(e){
 if(id==='axis'){
@@ -440,7 +448,7 @@ let r=el.getBoundingClientRect()
 steerTo(clamp((e.clientX-r.left-r.width/2)/(.36*r.width),-1,1))
 }else if(held.has(e.pointerId)){
 let r=el.getBoundingClientRect()
-let key=id==='hand'?' ':e.clientX<r.left+r.width/2?'arrowdown':'arrowup'
+let key=id==='altKeys'?(e.clientX<r.left+r.width/2?'shift':' '):id==='hand'?' ':e.clientX<r.left+r.width/2?'arrowdown':'arrowup'
 if(held.get(e.pointerId)!==key){held.set(e.pointerId,key);pedals()}
 }}
 el.onpointerdown=e=>{
@@ -1151,7 +1159,7 @@ let rel=hypot(p.wx-q.v*cos(q.a),p.wy-q.v*sin(q.a));if(rel<3)continue
 let a=atan2(p.y-q.y,p.x-q.x);q.wreck=.01;q.wx=p.wx*.46;q.wy=p.wy*.46;q.spin=sin(a-q.a)*rel*.13;p.wx*=.6;p.wy*=.6;q.v=0
 if(q.model)dent(q.model,q,cos(a),sin(a),min(18,rel*.57),0)}}
 partStep(dt)}
-function contact(p,bot=null){
+function contact(p,bot=null){if(flight&&!bot)return;
 if(dyn.lift>1.55||hypot(me.x-p.x,me.y-p.y)>4.95)return
 let C=cos(me.a),S=sin(me.a),c=cos(p.a),s=sin(p.a),dist=1.94,nx,ny,a1,a2
 function hull(frame){let a=frame?.direction||1,r=frame?.fold||0,lo=-1.18+(frame?.ends[1]||0)*.73,hi=1.18-(frame?.ends[0]||0)*.73
@@ -1674,8 +1682,125 @@ if(p.bumper&&p.vh===0){p.rx+=wrap(-p.rx)*.17;p.rz+=wrap(-p.rz)*.17}}
 }}
 
 
+let flight=null,airShell,aircraft
+function makeChopper(){
+ if(airShell)return airShell.clone()
+ let root=airShell=new T.Group,body=new T.Group,main=new T.Group,tail=new T.Group
+ root.add(body,main,tail)
+ const orange=0xff5217,dark=0x17222d,steel=0x8795a1,snow=0xfff5dc,glass=0x18394d
+ function bulb(x,y,z,w,h,d,c){
+ let p=mesh(new T.SphereGeometry(1,24,14),mat(c),body)
+ p.position.set(x,y,z);p.scale.set(w,h,d);return p}
+ function rod(a,b,r,s,c){
+ let A=new T.Vector3(...a),B=new T.Vector3(...b),p=mesh(new T.CylinderGeometry(s,r,A.distanceTo(B),12),mat(c),body)
+ p.position.lerpVectors(A,B,.5);p.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),B.sub(A).normalize())}
+ bulb(0,1.3,-.25,1.11,.99,2.13,orange)
+ bulb(0,1.42,-.98,1.065,.89,1.53,glass)
+ bulb(0,.91,-.6,1.08,.54,1.85,snow)
+ bulb(0,2.13,.37,.73,.47,1.45,orange)
+ rod([0,1.4,.95],[0,2.04,6.12],.58,.13,orange)
+ rod([0,2,5.55],[0,3.2,6.07],.27,.13,dark)
+ block(body,0,1.91,4.84,2.4,.09,.43,snow)
+ rod([0,2.38,0],[0,2.99,0],.115,.086,steel)
+ for(let s of [-1,1]){
+ bulb(.96*s,1.54,.02,.155,.48,.7,glass)
+ block(body,1.088*s,1.57,.1,.07,.87,.075,orange)
+ block(body,1.091*s,1.22,-.1,.04,.055,.27,steel)
+ rod([0,2.27,-1.13],[0,1.18,-2.46],.045,.055,dark)
+ rod([.74*s,2,-.81],[1.04*s,1.09,-.98],.049,.06,orange)
+ rod([.42*s,2.28,1],[.45*s,2.39,1.74],.22,.19,dark)
+ rod([s,.096,-1.54],[s,.096,1.59],.063,.063,dark)
+ rod([s,.096,-1.54],[s,.31,-1.98],.063,.049,dark)
+ for(let z of [-.99,.88])rod([s,.1,z],[s*.55,.76,z],.05,.05,steel)
+ block(body,1.16*s,1.95,4.84,.104,.18,.45,s===1?0x29f993:0xff2b13)
+ for(let j=0;j<2;j++){
+ let blade=block(main,0,0,0,.19,.035,4.66,dark),tip=block(main,0,0,0,.19,.037,.31,0xffcb45)
+ blade.position[j?'x':'z']=s*2.35;tip.position[j?'x':'z']=s*4.82
+ blade.rotation.y=tip.rotation.y=j*PI/2
+ }
+ block(tail,0,s*.45,0,.048,.9,.103,dark);block(tail,0,s*.83,0,.05,.15,.11,snow)
+ }
+ for(let g of root.children)mergeStatic(g)
+ main.position.y=2.96;tail.position.set(.32,2.16,5.88)
+ return root.clone()
+}
+function flyModel(g,p,alt,bank,pitch){
+ g.position.set(p.x,alt,p.y);g.rotation.set(pitch,-p.a-PI/2,bank,'YXZ')
+ g.children[1].rotation.y=clock*30;g.children[2].rotation.x=clock*91
+}
+function airControls(){
+ $('swap').hidden=map||arena
+ $('swap').textContent=(touchUI?'':'H · ')+(flight?'Auto':'Vrtulník')
+ $('review').hidden=map||!!flight
+ $('play').classList.toggle('flying',!!flight)
+ $('stopPedal').textContent=flight?'Vzad':'Brzda'
+ $('gasPedal').textContent=flight?'Vpřed':'Plyn'
+ if(aircraft)aircraft.visible=!!flight
+}
+function changeVehicle(reset=false){
+ if(!reset&&(state!=='run'||arena||map))return
+ if(!reset&&flight&&((flight.damage>=100&&dyn.lift>0)||dyn.lift>.12&&abs(flight.vz)<.01&&speed<.5&&airFloor(me.x,me.y,elev(me.x,me.y))>elev(me.x,me.y)+.5)){recover();return}
+ if(!reset&&flight&&(dyn.lift>.12||speed>1.8)){notice='Nejdřív přistaň a zastav';noticeTime=elapsed+2;return}
+ if(!reset&&!flight&&(speed>1.8||dyn.lift>.12||abs(dyn.tip)>.6)){notice='Nejdřív zastav na zemi';noticeTime=elapsed+2;return}
+ clearTouch();keys={};resetTape()
+ flight=reset||flight?null:{vx:0,vy:0,vz:0,yaw:0,alt:elev(me.x,me.y),damage:0}
+ if(!reset){dyn=initMotion();me.v=me.side=me.steer=speed=0;angle=me.a;look=orbit=0;noticeTime=0}
+ airControls()
+}
+$('swap').onclick=()=>{$('swap').blur();changeVehicle()}
+function airFloor(x,y,ground){
+ let top=ground
+ for(let o of get(tile(x),tile(y))){
+ if(o.k!=='house'||o.down||o.court?.down||x<o.x-1||x>o.u+1||y<o.y-1||y>o.v+1)continue
+ if(!inside(o,x,y)&&!o.p.some((p,i)=>i&&project(x,y,o.p[i-1],p)[0]<1))continue
+ let f=o.meta[0]||((o.u-o.x)*(o.v-o.y)>240?2:1)
+ top=max(top,elev((o.x+o.u)/2,(o.y+o.v)/2)+(o.meta[2]==='kostel'?31:o.meta[3]||2.9+f*3.18))
+ }
+ return top
+}
+function airStep(dt){
+ let f=flight,turn=axisPointer!==null?touchSteer:+!!(keys.d||keys.arrowright)-!!(keys.a||keys.arrowleft),
+ drive=+!!(keys.w||keys.arrowup)-!!(keys.s||keys.arrowdown),rise=+!!keys[' ']-!!keys.shift
+ let airborne=dyn.lift>.1,ok=f.damage<100
+ f.yaw+=((ok?turn*1.48:0)-f.yaw)*dt*4
+ me.a=wrap(me.a+dt*f.yaw);angle+=wrap(me.a-angle)*dt*6
+ let c=cos(me.a),s=sin(me.a)
+ dyn.pitch+=((airborne&&ok?-.49*drive:0)-dyn.pitch)*dt*3.4
+ dyn.roll+=((airborne&&ok?-.34*turn+.35*(+!!keys.q-!!keys.e):0)-dyn.roll)*dt*4
+ let drag=.052+speed*.0018,ax=-12*Math.tan(dyn.pitch),ay=-12*Math.tan(dyn.roll)
+ f.vx+=dt*(ax*c-ay*s-drag*f.vx);f.vy+=dt*(ax*s+ay*c-drag*f.vy)
+ f.vz+=dt*(ok?clamp(rise*10-1.08*f.vz,-9,9):-9.81)
+ let x=clamp(me.x+dt*f.vx,-10900,10900),y=clamp(me.y+dt*f.vy,-10900,10900),base=elev(x,y),floor=airFloor(x,y,base)
+ function impact(n){
+ if(n<3.6)return
+ f.damage=min(100,f.damage+Math.ceil((n-3.6)*6));notice=f.damage>=100?'Havárie · návrat do auta':'Náraz · škody '+f.damage+' %';noticeTime=elapsed+2
+ }
+ if(floor>base+.5&&floor>f.alt+.25){
+ impact(speed);f.vx*=-.23;f.vy*=-.23;x=me.x;y=me.y;base=elev(x,y);floor=airFloor(x,y,base)
+ }
+ me.x=x;me.y=y;f.alt+=dt*f.vz
+ if(f.alt>base+100&&f.vz>0)f.vz=max(0,f.vz-25*dt)
+ if(f.alt<=floor){
+ impact(max(-f.vz,speed*.49));f.alt=floor;f.vz=0
+ f.vx*=max(0,1-5*dt);f.vy*=max(0,1-5*dt)
+ }
+ dyn.lift=f.alt-base;speed=hypot(f.vx,f.vy);me.v=c*f.vx+s*f.vy;me.side=c*f.vy-s*f.vx
+ driverStep(dt);rubbleStep(dt);deformationStep(dt)
+}
+function airHud(){
+ cityRadar(touchUI)
+ let f=flight,w=touchUI?146:218,x=W/2,y=H-(touchUI?81:94)
+ box(x-w/2,y,w,54,ink+'ec',9)
+ label(Math.round(speed*3.6)+' km/h   '+Math.round(dyn.lift)+' m',x,y+17,touchUI?15:20,white,'center')
+ label((f.vz>0?'+':'')+f.vz.toFixed(1)+' m/s   ·   '+(f.damage?'Škody '+f.damage+' %':'Nad terénem'),x,y+39,11,f.damage?'#ff926b':'#67edce','center')
+ let msg=noticeTime>elapsed?notice:f.damage>=100?'Havárie · R pro návrat':dyn.lift>99?'Výškový limit':localName(me.x,me.y)
+ if(msg){box(x-99,65,198,28,ink+'ed',6);label(msg,x,79,13,white,'center')}
+ if(!touchUI){box(14,14,285,73,ink+'ed',9);label('VRTULNÍK   /   BUČOVICE',27,31,13,'#ff926b');label('W S  let    A D  otáčení    Q E  náklon',27,52,13,white);label('Mezerník ↑    Shift ↓    R návrat',27,72,13,white)}
+}
+
+
 function step(dt){
-clock+=dt;if(clock<0)return;elapsed+=dt
+clock+=dt;if(clock<0)return;elapsed+=dt;if(flight){airStep(dt);return}
 let m=me,x=m.x,y=m.y,items=get(tile(x),tile(y)),D=Infinity,road
 for(let o of items)if(o.w){let d=project(x,y,...o.p)[0]-o.w;if(d<D){D=d;road=o}}
 surface=D<0;street=D<6?road.n:''
@@ -3085,7 +3210,7 @@ for(let i=0;i<a.length;i++)a[i]=Math.random()*2-1
 let n=audio.createBufferSource(),filter=audio.createBiquadFilter();filter.type='bandpass';filter.frequency.value=1760;filter.Q.value=3
 skid=audio.createGain();skid.gain.value=0;n.buffer=buf;n.loop=true;n.connect(filter).connect(skid).connect(audio.destination);n.start()
 hum=audio.createOscillator();hum.type='sawtooth';let low=audio.createBiquadFilter();low.frequency.value=360;hum.connect(low).connect(volume);hum.start()}
-let rpm=dyn.rpm/38+(keys.w||keys.arrowup?6:1)
+let rpm=flight?39+flight.vz*.55:dyn.rpm/38+(keys.w||keys.arrowup?6:1)
 osc.frequency.setTargetAtTime(rpm*1.51,audio.currentTime,.08);hum.frequency.setTargetAtTime(rpm,audio.currentTime,.07)
 skid.gain.setTargetAtTime(state=='run'&&!map&&!mute?dyn.slip*.19+dyn.hit*.46:0,audio.currentTime,.05)}
 
@@ -4188,6 +4313,17 @@ if(renderer.domElement.width!==rw||renderer.domElement.height!==rh||lastScreenWi
  renderer.setSize(rw,rh,false);renderer.domElement.style.width=W+'px';renderer.domElement.style.height=H+'px';cam.aspect=W/H;lastScreenWidth=W;lastScreenHeight=H}
 if(quality)hills(x,z);stream(x,z,a)
 destructionFrame();rubbleFrame();refreshRails();mist();carsFrame();drawDrivers();convoy.draw()
+if(aircraft)aircraft.visible=!!flight
+if(flight){
+ if(!aircraft){aircraft=makeChopper();scene.add(aircraft)}
+ cars[0].group.visible=false
+ flyModel(aircraft,me,flight.alt,dyn.roll,dyn.pitch)
+ let d=[14,20,10][view],up=[5.7,12,3.8][view]+min(5,dyn.lift*.2)
+ let u=x-dx*d,v=z-dz*d
+ cam.position.set(u,max(elev(u,v)+2,flight.alt+up),v)
+ cam.lookAt(x+dx*4,flight.alt+1.15-min(3,dyn.lift*.12),z+dz*4)
+ cam.fov=58;cam.updateProjectionMatrix()
+}else{
 let dist=(cars[0].frame?.pinned?[6.3,8.2,5.25]:[7.96,11.4,6.12])[view]+speed*.034+dyn.ax*.029+dyn.hit*.5,high=[2.65,5.28,1.8][view]+dyn.bounce*.32+dyn.lift*.82+dyn.hit*.065*sin(clock*48),u=x-dx*dist,v=z-dz*dist
 for(let o of get(tile(x),tile(z)))if(o.k=='house'&&o.u>=min(u,x)&&o.x<=max(u,x)&&o.v>=min(v,z)&&o.y<=max(v,z)){
 for(let k=1;k<o.p.length;k++){let [p,q]=o.p[k-1],[r,s]=o.p[k],D=dx*(s-q)-dz*(r-p);if(!D)continue
@@ -4196,7 +4332,7 @@ if(t>0&&t<dist&&l>=0&&l<=1&&!isOpen(o,k,l)){dist=max(1,t-.55);high=min(high,dist
 if([...broken].some(o=>!o.refresh&&!o.down&&hypot((o.x+o.u)*.5-x,(o.y+o.v)*.5-z)<100&&inside(o,x,z)))high=min(high,2.1);cam.position.set(u+(dyn.shakeX||0),elev(u,v)+high,v+(dyn.shakeZ||0));cam.lookAt(x+dx*10,elev(x+dx*10,z+dz*10)+dyn.lift*.95+[.47,.05,.88][view],z+dz*10)
 if(cars[0].frame?.pinned)cam.lookAt(x,h+.84,z)
 cam.rotateZ(dyn.roll*-.12+dyn.hit*.009*sin(clock*53));cam.fov=53+min(11,speed*.254)+max(0,1-cam.aspect)*28;cam.updateProjectionMatrix()
-sky.position.copy(cam.position);atmosphere(x,z,h)
+}sky.position.copy(cam.position);atmosphere(x,z,h)
 
 finishLine.visible=sel<4&&len-progress<300;if(finishLine.visible)position(finishLine,sample(len))
 if(quality!==0)reflectRoad();wild(x,z,a);fleetDraw();packVehicle();try{develop()}finally{unpackVehicle();fleetDone()}}
@@ -4331,7 +4467,7 @@ function render(){syncMap();
 if(map){overview();if(arena||touchUI)return;box(W/2-90,H-62,180,36,ink,8);label(matchMedia('(pointer:coarse)').matches?'Mapa · Zpět':'M  ·  Zavřít mapu',W/2,H-44,14,white,'center');return}
 ctx.clearRect(0,0,W,H);let x=me.x,y=me.y;three();
 if(wet){box(0,0,W,H,'#24476c12');for(let i=0;i<(quality?230:55);i++){let u=(i*787+clock*120)%W,v=(i*123+clock*750)%H;line([[u,v],[u+2,v+11]],'#def1ff65',1)}}
-convoy.tags();if(touchUI){mobileHUD();return}if(arena)jumpHud();
+convoy.tags();if(flight){airHud();return}if(touchUI){mobileHUD();return}if(arena)jumpHud();
 let dmg=cars[0].damage
 if(dmg>0){
 let base=H-(matchMedia('(pointer:coarse)').matches?105:65)
@@ -4370,8 +4506,8 @@ if(clock<.7&&sel<4){box(W/2-48,H*.35-45,96,90,ink+'ef',14);label(clock<0?Math.ce
 }
 let last=0
 function frame(t){tuneFrame(t-last);let dt=min(.08,(t-last)/1000);last=t
-if(state=="film")replayFrame(dt);if(state=='run'){if(!map)while(dt>0&&state=='run'){let d=min(dt,1/180);step(d);dt-=d}render();recordFrame()}
-if(volume){soundFX();volume.gain.value=state=='run'&&!map&&!mute?.045:0;}
+if(state=="film")replayFrame(dt);if(state=='run'){if(!map)while(dt>0&&state=='run'){let d=min(dt,1/180);step(d);dt-=d}render();if(!flight)recordFrame()}
+if(volume){soundFX();volume.gain.value=state=='run'&&!map&&!mute?(flight?.035+.023*sin(clock*120):.045):0;}
 requestAnimationFrame(frame)}
 onresize=()=>{clearTouch();if(!window.reliefReady)return;W=c.width=innerWidth;H=c.height=innerHeight;if(state=='menu')overview();else render()}
 let launch=$('start'),titleStart=launch.innerHTML
@@ -4468,14 +4604,14 @@ function relocate(group){
  Object.assign(me,p,{v:0,side:0,steer:0});angle=me.a;previous='';send()
 }
 function packet(p,l=0,roll=0,pitch=0){
- return [Math.round(p.x*100),Math.round(p.y*100),Math.round(wrap(p.a)*1000),Math.round(l*100),Math.round(wrap(roll)*1000),Math.round(wrap(pitch)*1000),+!!(keys.s||keys.arrowdown||keys[' ']),+arena].join(',')
+ return [Math.round(p.x*100),Math.round(p.y*100),Math.round(wrap(p.a)*1000),Math.round(l*100),Math.round(wrap(roll)*1000),Math.round(wrap(pitch)*1000),+!!(keys.s||keys.arrowdown||keys[' ']),+arena,...(flight&&p===me?[1]:[])].join(',')
 }
 function read(key,val){
  if(key==='s'+slot||!val||val.u===auth.currentUser?.uid||Date.now()+offset-val.t>30000){peers.delete(key);return}
  let parts=val.p.split(',').map(Number)
- if(parts.length!==8||!parts.every(Number.isFinite)||abs(parts[0])>1120000||abs(parts[1])>1120000||abs(parts[3])>40000)return
+ if((parts.length!==8&&parts.length!==9)||!parts.every(Number.isFinite)||abs(parts[0])>1120000||abs(parts[1])>1120000||abs(parts[3])>40000)return
  let [x,y,a,l,roll,pitch,brake,ramps]=parts
- let next={x:x/100,y:y/100,a:a/1000,l:l/100,roll:roll/1000,pitch:pitch/1000,brake,ramps,t:val.t}
+ let next={heli:parts[8]===1,x:x/100,y:y/100,a:a/1000,l:l/100,roll:roll/1000,pitch:pitch/1000,brake,ramps,t:val.t}
  let q=peers.get(key),time=performance.now()
  if(q&&q.u===val.u&&hypot(next.x-q.x,next.y-q.y)<40){
  q.from=q.pose||q;q.delay=clamp(next.t-q.t,65,215)
@@ -4585,10 +4721,10 @@ function draw(){
  for(let [k,q] of peers){
  let g=vehicles.get(k)
  if((me.x-q.x)**2+(me.y-q.y)**2>240**2){if(g)g.visible=false;continue}
- if(!g){g=otherCar();vehicles.set(k,g)}
+ if(!g||!!g.userData.heli!==q.heli){if(g)scene.remove(g);if(q.heli){g=makeChopper();g.userData.heli=true;scene.add(g)}else g=otherCar();vehicles.set(k,g)}
  let t=clamp((now-q.time)/q.delay,0,1),p=q.from
  let pose=q.pose={x:p.x+(q.x-p.x)*t,y:p.y+(q.y-p.y)*t,a:p.a+wrap(q.a-p.a)*t,l:p.l+(q.l-p.l)*t,roll:p.roll+wrap(q.roll-p.roll)*t,pitch:p.pitch+wrap(q.pitch-p.pitch)*t}
- g.visible=true;position(g,pose,.024+pose.l)
+ g.visible=true;if(q.heli){flyModel(g,pose,elev(pose.x,pose.y)+pose.l,pose.roll,pose.pitch);continue}position(g,pose,.024+pose.l)
  let pivot=g.children[0];pivot.position.y=.76;pivot.rotation.z=pose.roll;pivot.rotation.x=pose.pitch
  }
 }
@@ -4598,7 +4734,7 @@ function tags(){
  for(let [k,q] of peers){
  let g=vehicles.get(k)
  if(!g?.visible)continue
- let P=screenPoint.copy(g.position);P.y+=2.45
+ let P=screenPoint.copy(g.position);P.y+=q.heli?3.8:2.45
  let dist=P.distanceTo(cam.position)
  if(dist>160)continue
  P.project(cam)
