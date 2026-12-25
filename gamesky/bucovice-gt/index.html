@@ -1483,6 +1483,7 @@ function deformationStep(dt){
  if(v.frame.time<=0){skinBody(v);deforming.delete(v)}
  }}
 function skinBody(v){
+ v.frame.lastMeshTime=v.frame.time;
  let N=v.frame.nodes,pt=new T.Vector3
  for(let panel of v.panels){
  let {o,base,inv}=panel,g=o.geometry,a=g.attributes.position
@@ -2697,7 +2698,7 @@ block(body,s*.724,.34,2.234,.145,.036,.023,led)
 }
 let shade=mesh(new T.PlaneGeometry(3.35,6.1),new T.MeshBasicMaterial({transparent:true,depthWrite:false,map:texture(64,64,g=>{let grad=g.createRadialGradient(32,32,12,32,32,32);grad.addColorStop(0,'#000000d3');grad.addColorStop(1,'#00000000');g.fillStyle=grad;g.fillRect(0,0,64,64)})}),group);shade.rotation.x=-PI/2;shade.position.y=.065
 return kit({group,tilt,chassis,body,led,wheels,paint:enamel})}
-function carsFrame(){for(let v of deforming)skinBody(v);
+function carsFrame(){for(let v of deforming)if(quality||v.frame.lastMeshTime===undefined||abs(v.frame.lastMeshTime-v.frame.time)>=.05)skinBody(v);
 let h=dyn
 cars.forEach(({group,tilt,chassis,body,led,wheels},i)=>{
 let p=i?bots[i-1]:me;if(!(group.visible=!!p&&!p.finish))return
