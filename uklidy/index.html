@@ -1,0 +1,4236 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>Moje úklidy</title>
+    <meta name="theme-color" content="#eef2f0">
+    <link rel="manifest" href="manifest.json">
+    <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png?v=2">
+    <link rel="apple-touch-icon" href="icons/apple-touch-icon.png?v=2">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-title" content="Úklidy">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <style>
+        /* Písmo Manrope (SIL OFL) je přímo ve složce fonts/, funguje i offline */
+        @font-face {
+            font-family: 'Manrope';
+            font-style: normal;
+            font-display: swap;
+            font-weight: 200 800;
+            src: url('fonts/manrope-latin-ext-wght-normal.woff2') format('woff2-variations');
+            unicode-range: U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF;
+        }
+        @font-face {
+            font-family: 'Manrope';
+            font-style: normal;
+            font-display: swap;
+            font-weight: 200 800;
+            src: url('fonts/manrope-latin-wght-normal.woff2') format('woff2-variations');
+            unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;
+        }
+
+        :root {
+            --bg: #eef2f0;
+            --surface: #ffffff;
+            --surface-2: #f5f7f6;
+            --text: #17201d;
+            --muted: #56625d;
+            --accent: #0f766e;
+            --accent-press: #115e59;
+            --accent-soft: #dff1ee;
+            --gold: #a15c07;
+            --red: #b42318;
+            --red-soft: #fde8e6;
+            --green: #157f3d;
+            --blue: #2554c7;
+            --radius: 16px;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        html { -webkit-text-size-adjust: 100%; }
+
+        body {
+            font-family: 'Manrope', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            font-size: 16px;
+            line-height: 1.5;
+            min-height: 100vh;
+            padding-bottom: 110px;
+            max-width: 560px;
+            margin: 0 auto;
+        }
+
+        .ico {
+            width: 20px;
+            height: 20px;
+            flex-shrink: 0;
+            fill: none;
+            stroke: currentColor;
+            stroke-width: 2;
+            stroke-linecap: round;
+            stroke-linejoin: round;
+        }
+
+        .ico-sm { width: 15px; height: 15px; }
+
+        /* ---------- Hlavička ---------- */
+        header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 16px;
+            padding: 22px 20px 6px;
+        }
+
+        header h1 {
+            font-size: 1.75rem;
+            font-weight: 800;
+            letter-spacing: -0.02em;
+            line-height: 1.15;
+        }
+
+        .today {
+            color: var(--muted);
+            font-size: 0.95rem;
+            margin-top: 2px;
+        }
+
+        .avatar {
+            width: 56px;
+            height: 56px;
+            border-radius: 50%;
+            object-fit: cover;
+            border: 3px solid #e9c46a;
+            flex-shrink: 0;
+        }
+
+        /* ---------- Přehled peněz ---------- */
+        .stats {
+            margin: 16px 16px 8px;
+            background: var(--surface);
+            border-radius: var(--radius);
+            padding: 20px;
+        }
+
+        .stat-hero-label {
+            font-size: 0.95rem;
+            color: var(--muted);
+            font-weight: 600;
+        }
+
+        .stat-hero-value {
+            font-size: 2.6rem;
+            font-weight: 800;
+            letter-spacing: -0.03em;
+            line-height: 1.1;
+            color: var(--gold);
+            margin: 2px 0 2px;
+        }
+
+        .stat-hero-sub {
+            color: var(--muted);
+            font-size: 0.95rem;
+        }
+
+        .stat-row {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 8px;
+            margin-top: 18px;
+            padding-top: 16px;
+            border-top: 1px solid #e6ebe8;
+        }
+
+        .stat-value {
+            font-size: 1.15rem;
+            font-weight: 800;
+            white-space: nowrap;
+        }
+
+        .stat-value.stat-expenses { color: var(--red); }
+        .stat-value.stat-profit { color: var(--green); }
+
+        .stat-label {
+            font-size: 0.85rem;
+            color: var(--muted);
+        }
+
+        /* ---------- Seznamy úklidů ---------- */
+        .section-title {
+            display: flex;
+            align-items: baseline;
+            gap: 8px;
+            padding: 24px 20px 10px;
+            font-size: 1.15rem;
+            font-weight: 800;
+        }
+
+        .section-count {
+            font-size: 0.95rem;
+            font-weight: 600;
+            color: var(--muted);
+        }
+
+        .cleaning-list {
+            padding: 0 16px;
+        }
+
+        .cleaning-card {
+            position: relative;
+            background: var(--surface);
+            border-radius: var(--radius);
+            padding: 16px 16px 16px 20px;
+            margin-bottom: 10px;
+            display: grid;
+            grid-template-columns: 1fr auto;
+            grid-template-rows: auto auto;
+            column-gap: 12px;
+            row-gap: 10px;
+            overflow: hidden;
+        }
+
+        .cleaning-card::before {
+            content: '';
+            position: absolute;
+            left: 0; top: 0; bottom: 0;
+            width: 5px;
+        }
+
+        .cleaning-card.planned::before { background: var(--blue); }
+        .cleaning-card.unpaid::before { background: var(--gold); }
+        .cleaning-card.paid::before { background: #b9c4bf; }
+        .cleaning-card.paid { background: var(--surface-2); }
+
+        .cleaning-info {
+            grid-column: 1;
+            grid-row: 1;
+            min-width: 0;
+        }
+
+        .cleaning-address {
+            font-weight: 700;
+            font-size: 1.05rem;
+            line-height: 1.3;
+            overflow-wrap: anywhere;
+        }
+
+        .cleaning-date {
+            color: var(--muted);
+            font-size: 0.92rem;
+            margin-top: 2px;
+        }
+
+        .cleaning-meta {
+            display: flex;
+            gap: 6px 14px;
+            flex-wrap: wrap;
+            font-size: 0.9rem;
+            color: var(--muted);
+            margin-top: 6px;
+        }
+
+        .cleaning-meta span {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .cleaning-price {
+            grid-column: 2;
+            grid-row: 1;
+            text-align: right;
+            font-weight: 800;
+            font-size: 1.2rem;
+            white-space: nowrap;
+        }
+
+        .cleaning-card.unpaid .cleaning-price { color: var(--gold); }
+        .cleaning-card.paid .cleaning-price { color: var(--muted); }
+        .cleaning-price.empty { color: #9aa5a0 !important; font-weight: 600; }
+
+        .card-buttons {
+            grid-column: 1 / -1;
+            grid-row: 2;
+            display: flex;
+            gap: 8px;
+            justify-content: flex-end;
+        }
+
+        .card-buttons:empty { display: none; }
+
+        .cleaning-card.paid { grid-template-columns: 1fr auto auto; align-items: start; }
+        .cleaning-card.paid .card-buttons { grid-column: 3; grid-row: 1; }
+
+        .btn-icon {
+            min-width: 44px;
+            height: 44px;
+            border-radius: 999px;
+            border: none;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            font-family: inherit;
+            font-size: 0.95rem;
+            font-weight: 700;
+            -webkit-tap-highlight-color: transparent;
+            touch-action: manipulation;
+            transition: transform 0.1s;
+        }
+
+        .btn-icon:active { transform: scale(0.94); }
+
+        .btn-edit { background: var(--surface-2); color: var(--text); }
+        .cleaning-card.paid .btn-edit { background: #e8edea; }
+        .btn-paid { background: var(--accent); color: #fff; padding: 0 16px 0 12px; }
+        .btn-paid:active { background: var(--accent-press); }
+        .btn-delete { background: var(--red-soft); color: var(--red); }
+
+        .missing-info {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            color: var(--gold);
+            font-size: 0.88rem;
+            font-weight: 600;
+            margin-top: 6px;
+        }
+
+        .cleaning-notes {
+            font-size: 0.9rem;
+            color: var(--muted);
+            margin-top: 6px;
+            overflow-wrap: anywhere;
+        }
+
+        .empty-state {
+            margin: 16px;
+            padding: 28px 20px;
+            background: var(--surface);
+            border-radius: var(--radius);
+            color: var(--muted);
+        }
+
+        .empty-state strong {
+            display: block;
+            color: var(--text);
+            font-size: 1.1rem;
+            margin-bottom: 4px;
+        }
+
+        /* ---------- Historie ---------- */
+        .history-toggle {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            padding: 14px;
+            margin: 6px 16px 10px;
+            background: transparent;
+            border: 2px solid #d5ddd9;
+            border-radius: 999px;
+            color: var(--muted);
+            font-weight: 700;
+            cursor: pointer;
+        }
+
+        .history-list { display: none; }
+
+        /* ---------- Menu (nápověda, nastavení…) ---------- */
+        .menu {
+            margin: 28px 16px 0;
+            background: var(--surface);
+            border-radius: var(--radius);
+            overflow: hidden;
+        }
+
+        .help-box + .help-box { border-top: 1px solid #edf1ef; }
+
+        .help-header {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 16px;
+            cursor: pointer;
+            font-weight: 700;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        .help-header .ico:first-child { color: var(--accent); }
+        .help-header .grow { flex: 1; }
+        .help-header .chev { color: #9aa5a0; transition: transform 0.2s; }
+        .help-box:has(.help-content.active) .chev { transform: rotate(180deg); }
+
+        .help-content {
+            display: none;
+            padding: 0 16px 16px;
+            font-size: 0.95rem;
+            color: var(--text);
+            line-height: 1.55;
+        }
+
+        .help-content.active { display: block; }
+        .help-content p { margin-bottom: 8px; }
+
+        .setting-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 10px;
+            padding: 6px 0;
+        }
+
+        .setting-input {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .setting-input input {
+            width: 80px;
+            padding: 10px;
+            border: 2px solid #dde4e1;
+            border-radius: 12px;
+            font-size: 1rem;
+            font-family: inherit;
+            text-align: center;
+        }
+
+        .setting-input input:focus { outline: none; border-color: var(--accent); }
+
+        .setting-divider { height: 1px; background: #edf1ef; margin: 12px 0; }
+
+        .setting-buttons { display: flex; gap: 8px; }
+
+        .setting-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 10px 14px;
+            border: none;
+            border-radius: 999px;
+            background: var(--accent-soft);
+            color: var(--accent);
+            font-family: inherit;
+            font-size: 0.95rem;
+            font-weight: 700;
+            cursor: pointer;
+        }
+
+        /* ---------- Přepínač Úklidy / Faktury ---------- */
+        .tabs {
+            display: flex;
+            gap: 4px;
+            margin: 14px 16px 0;
+            padding: 4px;
+            background: #dfe6e2;
+            border-radius: 999px;
+        }
+
+        .tab {
+            flex: 1;
+            padding: 11px 8px;
+            border: none;
+            border-radius: 999px;
+            background: transparent;
+            color: var(--muted);
+            font-family: inherit;
+            font-size: 1rem;
+            font-weight: 800;
+            cursor: pointer;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        .tab.active { background: var(--surface); color: var(--text); }
+
+        .tab-badge {
+            display: inline-block;
+            min-width: 20px;
+            padding: 0 6px;
+            margin-left: 4px;
+            border-radius: 999px;
+            background: var(--gold);
+            color: #fff;
+            font-size: 0.8rem;
+            line-height: 20px;
+        }
+
+        .tab-badge:empty { display: none; }
+
+        /* ---------- Faktury ---------- */
+        .inv-panel {
+            margin: 16px 16px 0;
+            background: var(--surface);
+            border-radius: var(--radius);
+            padding: 16px;
+        }
+
+        .inv-panel-title { font-weight: 800; }
+        .inv-panel-text { color: var(--muted); font-size: 0.95rem; margin: 2px 0 12px; }
+        .inv-panel-buttons { display: flex; flex-wrap: wrap; gap: 8px; }
+
+        .inv-sync {
+            padding: 10px 20px 0;
+            font-size: 0.88rem;
+            color: var(--muted);
+        }
+
+        .inv-sync.error { color: var(--red); font-weight: 600; }
+
+        .invoice-card {
+            position: relative;
+            background: var(--surface);
+            border-radius: var(--radius);
+            padding: 16px 16px 16px 20px;
+            margin-bottom: 10px;
+            overflow: hidden;
+        }
+
+        .invoice-card::before {
+            content: '';
+            position: absolute;
+            left: 0; top: 0; bottom: 0;
+            width: 5px;
+            background: var(--gold);
+        }
+
+        .invoice-card.paid { background: var(--surface-2); }
+        .invoice-card.paid::before { background: var(--green); }
+
+        .invoice-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: baseline;
+            gap: 10px;
+        }
+
+        .invoice-number { font-weight: 800; font-size: 1.05rem; }
+        .invoice-total { font-weight: 800; font-size: 1.2rem; white-space: nowrap; color: var(--gold); }
+        .invoice-card.paid .invoice-total { color: var(--green); }
+        .invoice-sub { color: var(--muted); font-size: 0.92rem; margin-top: 2px; }
+        .invoice-status { font-size: 0.9rem; font-weight: 700; margin-top: 4px; color: var(--gold); }
+        .invoice-card.paid .invoice-status { color: var(--green); }
+
+        .badge-new {
+            display: inline-block;
+            margin-right: 8px;
+            padding: 2px 8px;
+            border-radius: 999px;
+            background: var(--blue);
+            color: #fff;
+            font-size: 0.75rem;
+            font-weight: 800;
+            letter-spacing: 0.04em;
+            vertical-align: 2px;
+        }
+
+        .invoice-card.is-new { box-shadow: inset 0 0 0 2px #c9d6fb; }
+
+        .invoice-private {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            color: var(--muted);
+            font-size: 0.88rem;
+            font-weight: 700;
+            margin-bottom: 2px;
+        }
+
+        .inv-unread {
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            margin: 10px 16px 0;
+            padding: 10px 14px;
+            border-radius: 12px;
+            background: #e6ecfd;
+            color: #1c3f99;
+            font-weight: 700;
+            font-size: 0.92rem;
+        }
+
+        .invoice-saved {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            margin-top: 4px;
+            color: var(--muted);
+            font-size: 0.88rem;
+            font-weight: 600;
+        }
+
+        .invoice-save-link {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            margin-top: 6px;
+            padding: 8px 12px;
+            border: none;
+            border-radius: 999px;
+            background: #fff4dc;
+            color: #7a4a05;
+            font-family: inherit;
+            font-size: 0.9rem;
+            font-weight: 800;
+            cursor: pointer;
+        }
+
+        .invoice-buttons {
+            display: flex;
+            justify-content: flex-end;
+            gap: 8px;
+            margin-top: 10px;
+        }
+
+        .btn-soft {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            height: 44px;
+            padding: 0 16px;
+            border: none;
+            border-radius: 999px;
+            background: var(--accent-soft);
+            color: var(--accent);
+            font-family: inherit;
+            font-size: 0.95rem;
+            font-weight: 800;
+            cursor: pointer;
+            text-decoration: none;
+        }
+
+        .btn-solid { background: var(--accent); color: #fff; }
+
+        .invoice-tag {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            color: var(--accent);
+            font-size: 0.88rem;
+            font-weight: 700;
+            margin-top: 6px;
+        }
+
+        .invoice-from { color: var(--text); font-size: 0.92rem; font-weight: 600; }
+
+        /* ---------- Zobrazení faktury ---------- */
+        .invoice-viewer {
+            display: none;
+            position: fixed;
+            inset: 0;
+            z-index: 220;
+            background: var(--bg);
+            overflow-y: auto;
+            -webkit-overflow-scrolling: touch;
+            padding: 0 12px 30px;
+        }
+
+        .invoice-viewer.active { display: block; }
+
+        .viewer-bar {
+            position: sticky;
+            top: 0;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 12px 0;
+            background: var(--bg);
+            z-index: 1;
+        }
+
+        .viewer-bar .spacer { flex: 1; }
+
+        .viewer-actions {
+            display: flex;
+            gap: 10px;
+            max-width: 800px;
+            margin: 0 auto 12px;
+        }
+
+        .viewer-main {
+            flex: 1;
+            justify-content: center;
+            height: 54px;
+            font-size: 1.05rem;
+        }
+
+        .viewer-main:disabled { opacity: 0.6; }
+
+        .viewer-paid {
+            background: #e3f4e8;
+            color: var(--green);
+            font-weight: 800;
+            border-radius: 12px;
+            padding: 12px 16px;
+            margin-bottom: 10px;
+        }
+
+        .viewer-paid:empty { display: none; }
+        .viewer-hint { color: var(--muted); font-size: 0.9rem; margin-top: 10px; }
+
+        .doc {
+            max-width: 800px;
+            margin: 0 auto;
+            background: #fff;
+            border-radius: 6px;
+            padding: 22px 16px;
+            color: #111;
+            font-size: 13px;
+            line-height: 1.45;
+        }
+
+        .doc-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; padding-bottom: 16px; border-bottom: 2px solid #111; }
+        .doc-title { font-size: 21px; font-weight: 800; letter-spacing: 0.02em; }
+        .doc-number { font-size: 15px; font-weight: 700; text-align: right; }
+        .doc-number span { display: block; font-size: 11px; font-weight: 600; color: #555; }
+        .parties { display: grid; grid-template-columns: 1fr; gap: 14px; padding: 18px 0; }
+        .party-label { font-size: 11px; font-weight: 700; color: #555; margin-bottom: 3px; }
+        .party-name { font-weight: 800; font-size: 14px; }
+        .party-line { white-space: pre-line; }
+        .facts { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 20px; padding: 12px 0; border-top: 1px solid #ddd; border-bottom: 1px solid #ddd; }
+        .fact-label { font-size: 11px; color: #555; }
+        .fact-value { font-weight: 700; overflow-wrap: anywhere; }
+        .doc table { width: 100%; border-collapse: collapse; margin-top: 16px; }
+        .doc th { text-align: left; font-size: 11px; color: #555; font-weight: 700; padding: 6px 5px; border-bottom: 1px solid #111; }
+        .doc td { padding: 7px 5px; border-bottom: 1px solid #e5e5e5; vertical-align: top; }
+        .doc th.num, .doc td.num { text-align: right; white-space: nowrap; }
+        .doc .hide-sm { display: none; }
+        .totals { display: flex; flex-direction: column-reverse; gap: 16px; margin-top: 20px; }
+        .qr { text-align: center; font-size: 11px; color: #555; }
+        .qr svg { width: 132px; height: 132px; display: block; margin: 0 auto 4px; }
+        .grand { text-align: right; }
+        .grand-label { font-size: 12px; color: #555; }
+        .grand-value { font-size: 24px; font-weight: 800; }
+        .doc-foot { margin-top: 22px; font-size: 11px; color: #555; }
+
+        @media (min-width: 600px) {
+            .doc { padding: 36px 34px; font-size: 14px; }
+            .parties { grid-template-columns: 1fr 1fr; gap: 24px; }
+            .facts { grid-template-columns: repeat(3, 1fr); }
+            .doc .hide-sm { display: table-cell; }
+            .totals { flex-direction: row; justify-content: space-between; align-items: flex-end; }
+        }
+
+        /* pevné rozložení A4 pro PDF (nezávisle na šířce telefonu) */
+        .doc.doc-a4 { max-width: none; width: 794px; border-radius: 0; padding: 40px 44px; font-size: 14px; }
+        .doc-a4 .parties { grid-template-columns: 1fr 1fr; gap: 24px; }
+        .doc-a4 .facts { grid-template-columns: repeat(3, 1fr); }
+        .doc-a4 .hide-sm { display: table-cell; }
+        .doc-a4 .totals { flex-direction: row; justify-content: space-between; align-items: flex-end; }
+        .doc-a4 .doc-title { font-size: 26px; }
+
+        @media print {
+            @page { size: A4; margin: 14mm; }
+            body.printing { background: #fff; padding: 0; max-width: none; }
+            body.printing > *:not(#invoiceViewer) { display: none !important; }
+            body.printing #invoiceViewer { display: block !important; position: static; padding: 0; background: #fff; overflow: visible; }
+            body.printing .no-print { display: none !important; }
+            .doc { padding: 0; max-width: none; font-size: 12.5px; }
+            .parties { grid-template-columns: 1fr 1fr !important; gap: 24px; }
+            .facts { grid-template-columns: repeat(3, 1fr) !important; }
+            .doc .hide-sm { display: table-cell !important; }
+            .totals { flex-direction: row !important; justify-content: space-between; align-items: flex-end; }
+        }
+
+        /* výběr úklidů do faktury */
+        .pick-summary {
+            display: flex;
+            justify-content: space-between;
+            align-items: baseline;
+            padding: 4px 0 12px;
+        }
+
+        .pick-summary strong { font-size: 1.4rem; }
+        .pick-all { background: none; border: none; color: var(--accent); font-family: inherit; font-weight: 800; font-size: 0.95rem; cursor: pointer; padding: 6px 0; }
+
+        .pay-label { font-weight: 800; margin-bottom: 6px; }
+
+        .pay-choice {
+            display: flex;
+            gap: 4px;
+            padding: 4px;
+            margin-bottom: 14px;
+            background: #dfe6e2;
+            border-radius: 999px;
+        }
+
+        .pay-choice label { flex: 1; cursor: pointer; }
+        .pay-choice input { position: absolute; opacity: 0; pointer-events: none; }
+
+        .pay-choice span {
+            display: block;
+            text-align: center;
+            padding: 11px 8px;
+            border-radius: 999px;
+            font-weight: 800;
+            color: var(--muted);
+        }
+
+        .pay-choice input:checked + span { background: var(--surface); color: var(--text); }
+        .pay-choice input:focus-visible + span { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+        .pick-group { font-weight: 800; margin: 8px 0 6px; }
+        .pick-group-hint { color: var(--muted); font-size: 0.88rem; margin: -4px 0 8px; }
+
+        .pick-row {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 12px;
+            border-radius: 12px;
+            background: var(--surface-2);
+            margin-bottom: 8px;
+            cursor: pointer;
+        }
+
+        .pick-row input[type="checkbox"] { width: 22px; height: 22px; accent-color: var(--accent); flex-shrink: 0; }
+        .pick-row .grow { flex: 1; min-width: 0; }
+        .pick-addr { font-weight: 700; overflow-wrap: anywhere; }
+        .pick-date { color: var(--muted); font-size: 0.9rem; }
+        .pick-price { font-weight: 800; white-space: nowrap; }
+        .pick-row { cursor: default; }
+        .pick-main { display: flex; align-items: center; gap: 12px; flex: 1; min-width: 0; cursor: pointer; }
+        .pick-price-box { display: flex; align-items: center; gap: 4px; font-weight: 800; flex-shrink: 0; }
+        .pick-price-input {
+            width: 86px;
+            padding: 9px 8px;
+            border: 2px solid #dde4e1;
+            border-radius: 10px;
+            background: var(--surface);
+            font-family: inherit;
+            font-size: 1rem;
+            font-weight: 800;
+            text-align: right;
+            color: var(--text);
+        }
+        .pick-price-input:focus { outline: none; border-color: var(--accent); }
+        .pick-row.disabled { opacity: 0.55; cursor: default; }
+        .pick-warn { color: var(--gold); font-size: 0.85rem; font-weight: 600; }
+
+        .form-section-title {
+            font-weight: 800;
+            margin: 18px 0 8px;
+        }
+
+        .form-section-title:first-of-type { margin-top: 0; }
+
+        .form-hint { font-size: 0.85rem; color: var(--muted); margin-top: 4px; }
+        .form-hint.ok { color: var(--green); font-weight: 600; }
+        .form-hint.err { color: var(--red); font-weight: 600; }
+        .ico-row { display: flex; gap: 8px; }
+        .ico-row input { flex: 1; min-width: 0; }
+        .ico-row .btn-soft { flex-shrink: 0; height: auto; }
+
+        .check-row {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-weight: 600;
+            margin: 6px 0 14px;
+        }
+
+        .check-row input { width: 22px; height: 22px; accent-color: var(--accent); }
+
+        /* ---------- Seznam / Kalendář ---------- */
+        .view-switch {
+            display: flex;
+            gap: 4px;
+            margin: 16px 16px 0;
+            padding: 4px;
+            background: #dfe6e2;
+            border-radius: 999px;
+        }
+
+        .view-btn {
+            flex: 1;
+            padding: 9px 8px;
+            border: none;
+            border-radius: 999px;
+            background: transparent;
+            color: var(--muted);
+            font-family: inherit;
+            font-size: 0.95rem;
+            font-weight: 800;
+            cursor: pointer;
+        }
+
+        .view-btn.active { background: var(--surface); color: var(--text); }
+
+        .cal-card {
+            margin: 14px 16px 0;
+            padding: 14px 12px 12px;
+            background: var(--surface);
+            border-radius: var(--radius);
+        }
+
+        .cal-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px; }
+        .cal-title { text-align: center; font-weight: 800; font-size: 1.15rem; line-height: 1.25; }
+        .cal-month-sum { font-size: 0.85rem; font-weight: 600; color: var(--muted); }
+
+        .cal-nav {
+            width: 44px;
+            height: 44px;
+            border: none;
+            border-radius: 50%;
+            background: var(--surface-2);
+            color: var(--text);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+        }
+
+        .cal-nav .ico { transform: rotate(90deg); }
+        .cal-nav.cal-next .ico { transform: rotate(-90deg); }
+
+        .cal-weekdays, .cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
+        .cal-weekdays span { text-align: center; font-size: 0.8rem; font-weight: 700; color: var(--muted); padding-bottom: 4px; }
+        .cal-weekdays span:nth-child(n+6) { color: #9aa5a0; }
+
+        .cal-day {
+            position: relative;
+            min-height: 52px;
+            padding: 6px 2px 4px;
+            border: none;
+            border-radius: 12px;
+            background: transparent;
+            font-family: inherit;
+            color: var(--text);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 4px;
+            cursor: pointer;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        .cal-day.empty { visibility: hidden; pointer-events: none; }
+        .cal-day .num { font-size: 0.98rem; font-weight: 700; line-height: 1.2; }
+        .cal-day.weekend .num { color: var(--muted); }
+        .cal-day.has { background: var(--surface-2); }
+        .cal-day.today .num {
+            background: var(--text);
+            color: #fff;
+            border-radius: 999px;
+            min-width: 26px;
+            padding: 0 4px;
+        }
+        .cal-day.selected { background: var(--accent-soft); box-shadow: inset 0 0 0 2px var(--accent); }
+
+        .cal-dots { display: flex; gap: 3px; flex-wrap: wrap; justify-content: center; max-width: 34px; }
+        .dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; }
+        .dot-planned { background: var(--blue); }
+        .dot-unpaid { background: var(--gold); }
+        .dot-paid { background: #8fb59c; }
+        .cal-more { font-size: 0.65rem; font-weight: 800; color: var(--muted); line-height: 7px; }
+
+        .cal-legend {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 4px 14px;
+            margin-top: 12px;
+            font-size: 0.82rem;
+            color: var(--muted);
+        }
+
+        .cal-legend span { display: inline-flex; align-items: center; gap: 5px; }
+
+        .cal-today {
+            display: block;
+            margin: 10px auto 0;
+            padding: 6px 14px;
+            border: none;
+            border-radius: 999px;
+            background: transparent;
+            color: var(--accent);
+            font-family: inherit;
+            font-weight: 800;
+            cursor: pointer;
+        }
+
+        .cal-add-wrap { padding: 0 16px; }
+        .cal-add { width: 100%; justify-content: center; height: 50px; }
+        .cal-empty-day { margin: 0 16px 10px; color: var(--muted); }
+
+        /* Připomínka zálohy */
+        .backup-banner {
+            display: none;
+            margin: 16px 16px 0;
+            padding: 16px;
+            background: #fff4dc;
+            border-radius: var(--radius);
+        }
+
+        .backup-banner.show { display: block; }
+        .backup-banner-title { font-weight: 800; }
+        .backup-banner-text { color: #5c4512; font-size: 0.95rem; margin: 2px 0 12px; }
+        .backup-banner-buttons { display: flex; gap: 8px; }
+
+        .backup-banner-buttons button {
+            border: none;
+            border-radius: 999px;
+            padding: 11px 16px;
+            font-family: inherit;
+            font-size: 0.95rem;
+            font-weight: 800;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .btn-backup-now { background: var(--text); color: #fff; }
+        .btn-backup-later { background: transparent; color: #5c4512; }
+
+        .last-backup-info {
+            font-size: 0.9rem;
+            color: var(--muted);
+            margin-top: 2px;
+        }
+
+        /* Výdělek po měsících */
+        .year-block + .year-block { margin-top: 22px; }
+
+        .year-summary {
+            background: var(--surface-2);
+            border-radius: 12px;
+            padding: 12px 14px;
+            margin-bottom: 6px;
+        }
+
+        .year-title { font-weight: 800; font-size: 1.1rem; }
+        .year-pdf { width: 100%; justify-content: center; margin-top: 12px; height: 46px; }
+        .tax-h1 { font-size: 22px; font-weight: 800; margin-bottom: 4px; }
+        .tax-sub { color: #555; margin-bottom: 18px; }
+        .tax-h2 { font-size: 15px; font-weight: 800; margin: 22px 0 6px; }
+        .doc tr.tax-total td { font-weight: 800; border-top: 2px solid #111; border-bottom: none; }
+        .tax-note { font-size: 12px; color: #555; margin-top: 8px; }
+
+        .year-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 6px;
+            margin-top: 6px;
+        }
+
+        .year-grid .v { font-weight: 800; white-space: nowrap; }
+        .year-grid .l { font-size: 0.8rem; color: var(--muted); }
+
+        .month-row {
+            padding: 12px 0;
+            border-bottom: 1px solid #edf1ef;
+        }
+
+        .month-row:last-child { border-bottom: none; }
+
+        .month-head {
+            display: flex;
+            justify-content: space-between;
+            align-items: baseline;
+            gap: 10px;
+        }
+
+        .month-name { font-weight: 700; }
+        .month-net { font-weight: 800; color: var(--green); white-space: nowrap; }
+
+        .month-bar {
+            height: 6px;
+            background: #e6ebe8;
+            border-radius: 3px;
+            margin: 6px 0;
+            overflow: hidden;
+        }
+
+        .month-bar span {
+            display: block;
+            height: 100%;
+            background: var(--accent);
+            border-radius: 3px;
+        }
+
+        .month-info {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 2px 14px;
+            font-size: 0.88rem;
+            color: var(--muted);
+        }
+
+        .month-unpaid { color: var(--gold); font-weight: 600; }
+
+        .months-note {
+            font-size: 0.85rem;
+            color: var(--muted);
+            margin-top: 12px;
+        }
+
+        .install-hint {
+            font-size: 0.9rem;
+            color: var(--muted);
+            margin-top: 6px;
+        }
+
+        .install-hint:empty { display: none; }
+
+        .total-stats-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 16px 12px;
+        }
+
+        .total-stat { display: flex; flex-direction: column; }
+        .total-stat-label { font-size: 0.85rem; color: var(--muted); }
+        .total-stat-value { font-size: 1.25rem; font-weight: 800; }
+
+        .client-count {
+            color: var(--muted);
+            font-weight: 600;
+        }
+
+        .client-card {
+            background: var(--surface-2);
+            border-radius: 12px;
+            padding: 12px;
+            margin-bottom: 8px;
+        }
+
+        .client-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            gap: 8px;
+            margin-bottom: 4px;
+        }
+
+        .client-name { font-weight: 700; }
+        .client-actions { display: flex; gap: 6px; }
+
+        .client-btn {
+            width: 38px;
+            height: 38px;
+            border: none;
+            border-radius: 50%;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .client-btn-use { background: var(--accent); color: #fff; }
+        .client-btn-edit { background: #e4eae7; color: var(--text); }
+        .client-btn-delete { background: var(--red-soft); color: var(--red); }
+
+        .client-info { font-size: 0.9rem; color: var(--muted); }
+
+        .client-notes {
+            font-size: 0.88rem;
+            color: var(--muted);
+            margin-top: 6px;
+            padding-top: 6px;
+            border-top: 1px dashed #d5ddd9;
+        }
+
+        .add-client-btn {
+            display: block;
+            width: 100%;
+            margin-top: 4px;
+            padding: 12px;
+            border: 2px dashed #c5cfca;
+            border-radius: 12px;
+            background: none;
+            color: var(--accent);
+            font-family: inherit;
+            font-size: 0.95rem;
+            font-weight: 700;
+            cursor: pointer;
+        }
+
+        .address-stat-card {
+            padding: 10px 0;
+            border-bottom: 1px solid #edf1ef;
+        }
+
+        .address-stat-card:last-child { border-bottom: none; }
+        .address-stat-header { font-weight: 700; margin-bottom: 2px; }
+
+        .address-stat-info {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 4px 14px;
+            font-size: 0.9rem;
+            color: var(--muted);
+        }
+
+        .address-stat-value { color: var(--text); font-weight: 700; }
+
+        .footer {
+            text-align: center;
+            padding: 20px 10px 10px;
+            font-size: 0.85rem;
+            color: #8a958f;
+        }
+
+        /* ---------- Spodní tlačítka ---------- */
+        .add-buttons {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            display: flex;
+            gap: 10px;
+            padding: 12px max(16px, calc((100% - 528px) / 2)) calc(12px + env(safe-area-inset-bottom));
+            background: var(--surface);
+            box-shadow: 0 -4px 20px rgba(23, 32, 29, 0.08);
+            z-index: 100;
+        }
+
+        .add-btn {
+            flex: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            padding: 15px 10px;
+            border: none;
+            border-radius: 999px;
+            font-family: inherit;
+            font-size: 1.02rem;
+            font-weight: 800;
+            cursor: pointer;
+            -webkit-tap-highlight-color: transparent;
+            transition: transform 0.1s;
+        }
+
+        .add-btn:active { transform: scale(0.97); }
+        .add-btn-plan { background: var(--accent-soft); color: var(--accent); }
+        .add-btn-done { background: var(--accent); color: #fff; }
+
+        /* ---------- Okna ---------- */
+        .modal {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(15, 23, 20, 0.5);
+            z-index: 200;
+            align-items: flex-end;
+            justify-content: center;
+        }
+
+        .modal.active { display: flex; }
+
+        .modal-content {
+            background: var(--surface);
+            width: 100%;
+            max-width: 560px;
+            border-radius: 22px 22px 0 0;
+            padding: 25px 20px calc(20px + env(safe-area-inset-bottom));
+            max-height: 92vh;
+            max-height: 92dvh;
+            overflow-y: auto;
+            -webkit-overflow-scrolling: touch;
+            overscroll-behavior: contain;
+        }
+
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 16px;
+            position: sticky;
+            top: -25px; /* přilepí se k hornímu okraji i přes padding okna */
+            background: var(--surface);
+            padding: 10px 0;
+            margin-top: -10px;
+            z-index: 1;
+        }
+
+        .modal-title { font-size: 1.3rem; font-weight: 800; }
+
+        .close-btn {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            background: var(--surface-2);
+            border: none;
+            color: var(--text);
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .form-group { margin-bottom: 14px; }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 5px;
+            font-size: 0.92rem;
+            font-weight: 700;
+        }
+
+        .form-group input, .form-group textarea, .form-group select {
+            width: 100%;
+            padding: 12px 14px;
+            border: 2px solid #dde4e1;
+            border-radius: 12px;
+            font-size: 1rem;
+            font-family: inherit;
+            color: var(--text);
+            background: var(--surface);
+        }
+
+        .form-group input:focus, .form-group textarea:focus, .form-group select:focus {
+            outline: none;
+            border-color: var(--accent);
+        }
+
+        .form-group textarea { resize: vertical; min-height: 60px; }
+
+        .submit-btn {
+            width: 100%;
+            padding: 16px;
+            background: var(--accent);
+            color: #fff;
+            border: none;
+            border-radius: 999px;
+            font-family: inherit;
+            font-size: 1.05rem;
+            font-weight: 800;
+            cursor: pointer;
+            margin-top: 6px;
+        }
+
+        .submit-btn:active { background: var(--accent-press); }
+
+        .delete-link-btn {
+            width: 100%;
+            padding: 14px;
+            margin-top: 10px;
+            background: var(--red-soft);
+            color: var(--red);
+            border: none;
+            border-radius: 999px;
+            font-family: inherit;
+            font-size: 1rem;
+            font-weight: 700;
+            cursor: pointer;
+        }
+
+        #confirmModal { z-index: 250; }
+
+        .confirm-content { text-align: center; padding: 30px 22px calc(24px + env(safe-area-inset-bottom)); }
+        .confirm-text { font-size: 1.15rem; font-weight: 600; margin-bottom: 22px; white-space: pre-line; overflow-wrap: anywhere; }
+        .confirm-buttons { display: flex; gap: 12px; }
+
+        .confirm-btn {
+            flex: 1;
+            padding: 15px;
+            border: none;
+            border-radius: 999px;
+            font-family: inherit;
+            font-size: 1rem;
+            font-weight: 800;
+            cursor: pointer;
+        }
+
+        .confirm-no { background: var(--surface-2); color: var(--text); }
+        .confirm-yes { background: var(--accent); color: #fff; }
+
+        /* ---------- Oznámení ---------- */
+        .sync-indicator {
+            position: fixed;
+            bottom: calc(90px + env(safe-area-inset-bottom));
+            right: 16px;
+            background: rgba(23, 32, 29, 0.85);
+            color: #fff;
+            padding: 8px 12px;
+            border-radius: 999px;
+            font-size: 0.85rem;
+            opacity: 0;
+            transform: translateY(10px);
+            transition: opacity 0.3s, transform 0.3s;
+            z-index: 200;
+        }
+
+        .sync-indicator.show { opacity: 1; transform: translateY(0); }
+
+        @keyframes spin { to { transform: rotate(360deg); } }
+        .sync-indicator.saving .sync-icon { display: inline-block; animation: spin 1s linear infinite; }
+
+        .toast {
+            position: fixed;
+            top: 20px;
+            left: 50%;
+            transform: translateX(-50%) translateY(-100px);
+            background: var(--text);
+            color: #fff;
+            padding: 14px 22px;
+            border-radius: 999px;
+            font-size: 1rem;
+            font-weight: 600;
+            z-index: 300;
+            opacity: 0;
+            transition: transform 0.3s, opacity 0.3s;
+            text-align: center;
+            max-width: 90%;
+        }
+
+        .toast.show { transform: translateX(-50%) translateY(0); opacity: 1; }
+
+        @media (prefers-reduced-motion: reduce) {
+            *, *::before, *::after { transition: none !important; animation: none !important; }
+        }
+
+        /* ---------- aktivace (zámek na jeden telefon) ---------- */
+        .lic-lock { position: fixed; inset: 0; z-index: 9999; background: var(--bg); display: flex; align-items: center; justify-content: center; padding: 24px; overflow-y: auto; }
+        .lic-lock.hidden { display: none; }
+        .lic-box { width: 100%; max-width: 380px; text-align: center; }
+        .lic-icon { width: 96px; height: 96px; border-radius: 24px; border: 3px solid #e6c36a; object-fit: cover; }
+        .lic-title { font-size: 28px; font-weight: 800; margin: 14px 0 4px; }
+        .lic-sub { color: var(--muted); font-size: 15px; line-height: 1.45; margin-bottom: 22px; }
+        .lic-card { background: #fff; border-radius: 20px; padding: 20px; margin-bottom: 14px; text-align: left; box-shadow: 0 1px 3px rgba(0,0,0,.06); }
+        .lic-step { font-size: 13px; font-weight: 700; color: var(--accent); text-transform: uppercase; letter-spacing: .04em; margin-bottom: 8px; }
+        .lic-text { font-size: 15px; line-height: 1.45; color: var(--text); margin-bottom: 12px; }
+        .lic-device { font-size: 34px; font-weight: 800; letter-spacing: .12em; text-align: center; background: var(--accent-soft); color: var(--accent); border-radius: 14px; padding: 12px 0; margin-bottom: 10px; user-select: all; }
+        .lic-btn { width: 100%; min-height: 50px; border: 0; border-radius: 14px; font: inherit; font-size: 16px; font-weight: 700; cursor: pointer; }
+        .lic-btn.soft { background: var(--accent-soft); color: var(--accent); }
+        .lic-btn.solid { background: var(--accent); color: #fff; }
+        .lic-btn:disabled { opacity: .6; }
+        .lic-input { width: 100%; min-height: 54px; border: 2px solid #d5dedb; border-radius: 14px; font: inherit; font-size: 24px; font-weight: 700; letter-spacing: .1em; text-align: center; text-transform: uppercase; margin-bottom: 10px; box-sizing: border-box; }
+        .lic-input:focus { outline: none; border-color: var(--accent); }
+        .lic-msg { min-height: 20px; font-size: 14px; font-weight: 600; margin-top: 8px; text-align: center; }
+        .lic-msg.err { color: #b42318; }
+        .lic-msg.ok { color: #15803d; }
+    </style>
+</head>
+<body>
+    <div class="lic-lock" id="licLock">
+        <div class="lic-box">
+            <img class="lic-icon" src="icons/icon-192.png" alt="">
+            <div class="lic-title">Moje úklidy</div>
+            <div class="lic-sub">Než začneš, appku je potřeba jednou aktivovat.</div>
+            <div class="lic-card">
+                <div class="lic-step">1. Kód tvého telefonu</div>
+                <div class="lic-text">Pošli tento kód na Facebook stránku <b>3Dz</b>. Dostaneš od nás aktivační kód.</div>
+                <div class="lic-device" id="licDevice">…</div>
+                <button class="lic-btn soft" id="licCopy">Zkopírovat kód</button>
+            </div>
+            <div class="lic-card">
+                <div class="lic-step">2. Aktivační kód</div>
+                <input class="lic-input" id="licInput" placeholder="XXXX-XXXX" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="12">
+                <button class="lic-btn solid" id="licActivate">Aktivovat</button>
+                <div class="lic-msg" id="licMsg"></div>
+            </div>
+        </div>
+    </div>
+    <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+        <defs>
+            <symbol id="i-pencil" viewBox="0 0 24 24"><path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"/><path d="m15 5 4 4"/></symbol>
+            <symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
+            <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></symbol>
+            <symbol id="i-calendar-plus" viewBox="0 0 24 24"><path d="M16 18h6"/><path d="M16 2v3"/><path d="M19 15v6"/><path d="M21 11.5V5a2 2 0 00-2-2H5a2 2 0 00-2 2v14a2 2 0 002 2h8.3"/><path d="M3 9h18"/><path d="M8 2v3"/></symbol>
+            <symbol id="i-circle-check" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="m16 9-5.5 5.5L8 12"/></symbol>
+            <symbol id="i-calendar" viewBox="0 0 24 24"><path d="M8 2v4"/><path d="M16 2v4"/><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M3 10h18"/></symbol>
+            <symbol id="i-lock" viewBox="0 0 24 24"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></symbol>
+            <symbol id="i-chevron" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+            <symbol id="i-users" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><path d="M16 3.128a4 4 0 0 1 0 7.744"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><circle cx="9" cy="7" r="4"/></symbol>
+            <symbol id="i-pin" viewBox="0 0 24 24"><path d="M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0"/><circle cx="12" cy="10" r="3"/></symbol>
+            <symbol id="i-settings" viewBox="0 0 24 24"><path d="M9.671 4.136a2.34 2.34 0 0 1 4.659 0 2.34 2.34 0 0 0 3.319 1.915 2.34 2.34 0 0 1 2.33 4.033 2.34 2.34 0 0 0 0 3.831 2.34 2.34 0 0 1-2.33 4.033 2.34 2.34 0 0 0-3.319 1.915 2.34 2.34 0 0 1-4.659 0 2.34 2.34 0 0 0-3.32-1.915 2.34 2.34 0 0 1-2.33-4.033 2.34 2.34 0 0 0 0-3.831A2.34 2.34 0 0 1 6.35 6.051a2.34 2.34 0 0 0 3.319-1.915"/><circle cx="12" cy="12" r="3"/></symbol>
+            <symbol id="i-chart" viewBox="0 0 24 24"><path d="M3 3v16a2 2 0 0 0 2 2h16"/><path d="M18 17V9"/><path d="M13 17V5"/><path d="M8 17v-3"/></symbol>
+            <symbol id="i-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><path d="M12 17h.01"/></symbol>
+            <symbol id="i-history" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l4 2"/></symbol>
+            <symbol id="i-trash" viewBox="0 0 24 24"><path d="M10 11v6"/><path d="M14 11v6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M3 6h18"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></symbol>
+            <symbol id="i-car" viewBox="0 0 24 24"><path d="M19 17h2c.6 0 1-.4 1-1v-3c0-.9-.7-1.7-1.5-1.9C18.7 10.6 16 10 16 10s-1.3-1.4-2.2-2.3c-.5-.4-1.1-.7-1.8-.7H5c-.6 0-1.1.4-1.4.9l-1.4 2.9A3.7 3.7 0 0 0 2 12v4c0 .6.4 1 1 1h2"/><circle cx="7" cy="17" r="2"/><path d="M9 17h6"/><circle cx="17" cy="17" r="2"/></symbol>
+            <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></symbol>
+            <symbol id="i-timer" viewBox="0 0 24 24"><line x1="10" x2="14" y1="2" y2="2"/><line x1="12" x2="15" y1="14" y2="11"/><circle cx="12" cy="14" r="8"/></symbol>
+            <symbol id="i-receipt" viewBox="0 0 24 24"><path d="M12 17V7"/><path d="M16 8h-6a2 2 0 0 0 0 4h4a2 2 0 0 1 0 4H8"/><path d="M4 3a1 1 0 0 1 1-1 1.3 1.3 0 0 1 .7.2l.933.6a1.3 1.3 0 0 0 1.4 0l.934-.6a1.3 1.3 0 0 1 1.4 0l.933.6a1.3 1.3 0 0 0 1.4 0l.933-.6a1.3 1.3 0 0 1 1.4 0l.934.6a1.3 1.3 0 0 0 1.4 0l.933-.6A1.3 1.3 0 0 1 19 2a1 1 0 0 1 1 1v18a1 1 0 0 1-1 1 1.3 1.3 0 0 1-.7-.2l-.933-.6a1.3 1.3 0 0 0-1.4 0l-.934.6a1.3 1.3 0 0 1-1.4 0l-.933-.6a1.3 1.3 0 0 0-1.4 0l-.933.6a1.3 1.3 0 0 1-1.4 0l-.934-.6a1.3 1.3 0 0 0-1.4 0l-.933.6a1.3 1.3 0 0 1-.7.2 1 1 0 0 1-1-1z"/></symbol>
+            <symbol id="i-play" viewBox="0 0 24 24"><path d="M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z"/></symbol>
+            <symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 3v12"/><path d="m17 8-5-5-5 5"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/></symbol>
+            <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 15V3"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/></symbol>
+        </defs>
+    </svg>
+
+    <header>
+        <div>
+            <h1>Moje úklidy</h1>
+            <div class="today" id="todayLabel"></div>
+        </div>
+        <img class="avatar" src="avatar.jpg?v=2" alt="" width="56" height="56">
+    </header>
+
+    <div class="backup-banner" id="backupBanner" role="status">
+        <div class="backup-banner-title">Ulož si zálohu</div>
+        <div class="backup-banner-text" id="backupBannerText"></div>
+        <div class="backup-banner-buttons">
+            <button class="btn-backup-now" id="btnBackupNow"><svg class="ico ico-sm"><use href="#i-download"/></svg>Uložit zálohu</button>
+            <button class="btn-backup-later" id="btnBackupLater">Později</button>
+        </div>
+    </div>
+
+    <div class="tabs" role="tablist">
+        <button class="tab active" id="tabUklidy" role="tab" aria-selected="true">Úklidy</button>
+        <button class="tab" id="tabFaktury" role="tab" aria-selected="false">Faktury<span class="tab-badge" id="tabInvBadge"></span></button>
+    </div>
+
+    <div id="viewUklidy">
+    <div class="stats">
+        <div class="stat-hero-label">Dluží ti</div>
+        <div class="stat-hero-value" id="statMoney">0 Kč</div>
+        <div class="stat-hero-sub">K zaplacení: <strong id="statCount">0</strong></div>
+        <div class="stat-row">
+            <div class="stat">
+                <div class="stat-value stat-expenses" id="statExpenses">0 Kč</div>
+                <div class="stat-label">Náklady</div>
+            </div>
+            <div class="stat">
+                <div class="stat-value stat-profit" id="statProfit">0 Kč</div>
+                <div class="stat-label">Čistý zisk</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="view-switch" role="tablist" aria-label="Zobrazení úklidů">
+        <button class="view-btn active" id="btnListMode" role="tab" aria-selected="true">Seznam</button>
+        <button class="view-btn" id="btnCalMode" role="tab" aria-selected="false">Kalendář</button>
+    </div>
+
+    <div id="calendarMode" style="display:none">
+        <div class="cal-card">
+            <div class="cal-head">
+                <button class="cal-nav" id="calPrev" aria-label="Předchozí měsíc"><svg class="ico"><use href="#i-chevron"/></svg></button>
+                <div class="cal-title">
+                    <div id="calMonthLabel"></div>
+                    <div class="cal-month-sum" id="calMonthSum"></div>
+                </div>
+                <button class="cal-nav cal-next" id="calNext" aria-label="Další měsíc"><svg class="ico"><use href="#i-chevron"/></svg></button>
+            </div>
+            <div class="cal-weekdays"><span>Po</span><span>Út</span><span>St</span><span>Čt</span><span>Pá</span><span>So</span><span>Ne</span></div>
+            <div class="cal-grid" id="calGrid"></div>
+            <div class="cal-legend">
+                <span><i class="dot dot-planned"></i>Naplánovaný</span>
+                <span><i class="dot dot-unpaid"></i>Nezaplacený</span>
+                <span><i class="dot dot-paid"></i>Zaplacený</span>
+            </div>
+            <button class="cal-today" id="calToday">Dnes</button>
+        </div>
+
+        <div class="section-title" id="calDayTitle"></div>
+        <div class="cleaning-list" id="calDayList"></div>
+        <div class="cal-add-wrap">
+            <button class="btn-soft cal-add" id="calAddBtn"></button>
+        </div>
+    </div>
+
+    <div id="listMode">
+    <div id="plannedSection" style="display:none">
+        <div class="section-title">Naplánované <span class="section-count" id="plannedCount"></span></div>
+        <div class="cleaning-list" id="plannedList"></div>
+    </div>
+
+    <div id="unpaidSection" style="display:none">
+        <div class="section-title">Čeká na zaplacení <span class="section-count" id="unpaidCount"></span></div>
+        <div class="cleaning-list" id="unpaidList"></div>
+    </div>
+
+    <div id="emptyState" class="empty-state">
+        <strong>Zatím žádné úklidy</strong>
+        Hotový úklid přidáš tlačítkem „Už uklizeno“, budoucí přes „Naplánovat“.
+    </div>
+
+    <div id="historyToggle" class="history-toggle" style="display:none">
+        <svg class="ico"><use href="#i-history"/></svg>
+        <span id="historyToggleText">Zobrazit historii</span> (<span id="historyCount">0</span>)
+    </div>
+    <div class="cleaning-list history-list" id="historyList"></div>
+    </div><!-- /listMode -->
+
+    <div class="menu">
+        <div class="help-box">
+            <div class="help-header" id="clientsToggle">
+                <svg class="ico"><use href="#i-users"/></svg>
+                <span class="grow">Klienti <span class="client-count" id="clientCount">0</span></span>
+                <svg class="ico chev"><use href="#i-chevron"/></svg>
+            </div>
+            <div class="help-content" id="clientsContent">
+                <div id="clientsList"></div>
+                <button class="add-client-btn" id="btnAddClient">+ Přidat klienta</button>
+            </div>
+        </div>
+
+        <div class="help-box">
+            <div class="help-header" id="totalStatsToggle">
+                <svg class="ico"><use href="#i-chart"/></svg>
+                <span class="grow">Celkové statistiky</span>
+                <svg class="ico chev"><use href="#i-chevron"/></svg>
+            </div>
+            <div class="help-content" id="totalStatsContent">
+                <div class="total-stats-grid">
+                    <div class="total-stat">
+                        <span class="total-stat-label">Celkem úklidů</span>
+                        <span class="total-stat-value" id="totalCleanings">0</span>
+                    </div>
+                    <div class="total-stat">
+                        <span class="total-stat-label">Celkem vyděláno</span>
+                        <span class="total-stat-value" id="totalEarned">0 Kč</span>
+                    </div>
+                    <div class="total-stat">
+                        <span class="total-stat-label">Celkem odpracováno</span>
+                        <span class="total-stat-value" id="totalHours">0h</span>
+                    </div>
+                    <div class="total-stat">
+                        <span class="total-stat-label">Průměr za měsíc</span>
+                        <span class="total-stat-value" id="avgPerMonth">0 Kč</span>
+                    </div>
+                    <div class="total-stat">
+                        <span class="total-stat-label">Průměrná cena za úklid</span>
+                        <span class="total-stat-value" id="avgPrice">0 Kč</span>
+                    </div>
+                    <div class="total-stat">
+                        <span class="total-stat-label">Průměrná doba úklidu</span>
+                        <span class="total-stat-value" id="avgDuration">0 min</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="help-box">
+            <div class="help-header" id="monthsToggle">
+                <svg class="ico"><use href="#i-calendar"/></svg>
+                <span class="grow">Výdělek po měsících</span>
+                <svg class="ico chev"><use href="#i-chevron"/></svg>
+            </div>
+            <div class="help-content" id="monthsContent">
+                <div id="monthsList"></div>
+                <p class="months-note">Počítají se hotové úklidy podle data úklidu. Čistý výdělek = cena − náklady.</p>
+            </div>
+        </div>
+
+        <div class="help-box">
+            <div class="help-header" id="addressStatsToggle">
+                <svg class="ico"><use href="#i-pin"/></svg>
+                <span class="grow">Přehled podle adres</span>
+                <svg class="ico chev"><use href="#i-chevron"/></svg>
+            </div>
+            <div class="help-content" id="addressStatsContent">
+                <div id="addressStatsList"></div>
+            </div>
+        </div>
+
+        <div class="help-box">
+            <div class="help-header" id="settingsToggle">
+                <svg class="ico"><use href="#i-settings"/></svg>
+                <span class="grow">Nastavení a záloha</span>
+                <svg class="ico chev"><use href="#i-chevron"/></svg>
+            </div>
+            <div class="help-content" id="settingsContent">
+                <div class="setting-row">
+                    <div>
+                        <label>Záloha dat</label>
+                        <div class="last-backup-info" id="lastBackupInfo"></div>
+                    </div>
+                    <div class="setting-buttons">
+                        <button class="setting-btn" id="btnExport"><svg class="ico ico-sm"><use href="#i-download"/></svg>Uložit</button>
+                        <button class="setting-btn" id="btnImport"><svg class="ico ico-sm"><use href="#i-upload"/></svg>Načíst</button>
+                    </div>
+                </div>
+                <div class="setting-divider"></div>
+                <div class="setting-row">
+                    <label>Fakturace</label>
+                    <button class="setting-btn" id="btnInvSettingsMenu">Údaje na fakturu</button>
+                </div>
+                <input type="file" id="fileImport" accept=".json,application/json,text/plain,application/octet-stream" style="display:none">
+                <div id="installRow">
+                    <div class="setting-divider"></div>
+                    <div class="setting-row">
+                        <label>Appka na ploše</label>
+                        <button class="setting-btn" id="btnInstall">Přidat na plochu</button>
+                    </div>
+                    <p class="install-hint" id="installHint"></p>
+                </div>
+            </div>
+        </div>
+
+        <div class="help-box" id="helpBox">
+            <div class="help-header" id="helpToggle">
+                <svg class="ico"><use href="#i-help"/></svg>
+                <span class="grow">Nápověda</span>
+                <svg class="ico chev"><use href="#i-chevron"/></svg>
+            </div>
+            <div class="help-content" id="helpContent">
+                <p><strong>Naplánovat</strong> – úklid v budoucnu, stačí adresa a datum. Až den nastane, přesune se do „Čeká na zaplacení“.</p>
+                <p><strong>Už uklizeno</strong> – hotový úklid, vyplníš i cenu a dobu.</p>
+                <p><strong>Tužka</strong> – upravit údaje (např. doplnit cenu po úklidu). Dole v okně jde úklid i smazat.</p>
+                <p><strong>Zaplaceno</strong> – úklid se přesune do historie.</p>
+                <p><strong>Křížek</strong> – smazat naplánovaný úklid nebo úklid z historie.</p>
+                <p><strong>Náklady</strong> – čisticí prostředky apod. se odečtou od zisku.</p>
+                <p><strong>Klienti</strong> – stálí klienti s adresou, cenou a poznámkami. Zelené tlačítko ▶ rovnou vytvoří úklid s jejich údaji.</p>
+                <p><strong>Přehled podle adres</strong> – kolikrát jsi kde byla a kolik jsi tam vydělala.</p>
+                <p><strong>Přidat na plochu</strong> – v Nastavení. Appka pak má vlastní ikonu a funguje i bez internetu.</p>
+                <p><strong>Faktury</strong> – nahoře přepni na „Faktury“, dej „Nová faktura“ a zaškrtni hotové úklidy. Fakturu stáhneš jako PDF nebo ji rovnou pošleš. Když je zaplacená, dej u ní „Zaplaceno“ a úklidy se samy označí jako zaplacené. Faktury jsou jen v tvém telefonu a v záloze.</p>
+                <p><strong>Přehled pro daně</strong> – ve „Výdělek po měsících“ je u každého roku tlačítko, které stáhne PDF s příjmy a náklady po měsících a za ním všechny tvoje faktury z toho roku. Příjmy se počítají podle data zaplacení.</p>
+                <p><strong>Kalendář</strong> – nahoře přepni Seznam / Kalendář. Tečky ve dnech: modrá naplánovaný, žlutá nezaplacený, zelená zaplacený úklid. Ťukni na den a uvidíš jeho úklidy, tlačítkem dole přidáš úklid rovnou na ten den. Měsíce přepínáš šipkami nebo tahem prstu.</p>
+                <p><strong>Výdělek po měsících</strong> – kolik jsi který měsíc vydělala a souhrn za celý rok (hodí se k daňovému přiznání).</p>
+                <p><strong>Záloha</strong> – data jsou jen v telefonu. „Uložit“ stáhne všechna data do souboru, „Načíst“ je ze souboru vrátí. Když jsi zálohu dlouho neudělala, appka ti to připomene.</p>
+            </div>
+        </div>
+    </div>
+
+    </div><!-- /viewUklidy -->
+
+    <div id="viewFaktury" style="display:none">
+        <div class="inv-panel" id="invStartPanel" style="display:none">
+            <div class="inv-panel-title">Chceš vystavovat faktury?</div>
+            <div class="inv-panel-text">Vyplň jednou své údaje a pak z hotových úklidů vytvoříš fakturu.</div>
+            <div class="inv-panel-buttons">
+                <button class="btn-soft btn-solid" id="btnInvSetup">Vyplnit údaje</button>
+            </div>
+        </div>
+
+        <div class="inv-panel" id="invCodePanel" style="display:none">
+            <div class="inv-panel-title" id="invIssuerTitle">Vystavuješ faktury</div>
+            <div class="inv-panel-text">Faktury se ukládají jen v tomhle telefonu a jsou i v záloze. Do PDF je stáhneš a pošleš komu potřebuješ.</div>
+            <div class="inv-panel-buttons">
+                <button class="btn-soft" id="btnInvSettings">Údaje na fakturu</button>
+            </div>
+        </div>
+
+        <div id="invOpenSection" style="display:none">
+            <div class="section-title">Čeká na proplacení <span class="section-count" id="invOpenCount"></span></div>
+            <div class="cleaning-list" id="invOpenList"></div>
+        </div>
+
+        <div id="invPaidSection" style="display:none">
+            <div class="section-title">Zaplacené <span class="section-count" id="invPaidCount"></span></div>
+            <div class="cleaning-list" id="invPaidList"></div>
+        </div>
+
+        <div id="invEmpty" class="empty-state" style="display:none">
+            <strong>Zatím žádné faktury</strong>
+            Tlačítkem „Nová faktura“ vybereš hotové úklidy a vytvoříš z nich fakturu.
+        </div>
+    </div>
+
+    <div class="add-buttons" id="barFaktury" style="display:none">
+        <button class="add-btn add-btn-done" id="btnNewInvoice">
+            <svg class="ico"><use href="#i-receipt"/></svg>Nová faktura
+        </button>
+    </div>
+
+    <div class="add-buttons" id="barUklidy">
+        <button class="add-btn add-btn-plan" id="btnPlan">
+            <svg class="ico"><use href="#i-calendar-plus"/></svg>Naplánovat
+        </button>
+        <button class="add-btn add-btn-done" id="btnDone">
+            <svg class="ico"><use href="#i-circle-check"/></svg>Už uklizeno
+        </button>
+    </div>
+
+    <div class="footer">Vytvořil Zaoo · verze <span id="appVersion">24</span></div>
+
+    <div class="sync-indicator" id="syncIndicator">
+        <span class="sync-icon">🔄</span> <span class="sync-text">Ukládám...</span>
+    </div>
+
+    <div class="toast" id="toast"></div>
+
+    <div class="modal" id="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 class="modal-title" id="modalTitle">Nový úklid</h2>
+                <button class="close-btn" id="btnClose" aria-label="Zavřít"><svg class="ico"><use href="#i-x"/></svg></button>
+            </div>
+            <div class="form-group" id="groupClient">
+                <label>Klient</label>
+                <select id="inputClient">
+                    <option value="">-- Vybrat klienta --</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label>Adresa</label>
+                <input type="text" id="inputAddress" placeholder="např. Vodičkova 12, Praha">
+            </div>
+            <div class="form-group">
+                <label>Datum</label>
+                <input type="date" id="inputDate">
+            </div>
+            <div class="form-group" id="groupTime">
+                <label>Čas příchodu</label>
+                <input type="time" id="inputTime">
+            </div>
+            <div class="form-group" id="groupPeople">
+                <label>Počet lidí</label>
+                <input type="number" id="inputPeople" placeholder="např. 2" min="1">
+            </div>
+            <div class="form-group" id="groupDuration">
+                <label>Doba (min)</label>
+                <input type="number" id="inputDuration" placeholder="např. 90">
+            </div>
+            <div class="form-group" id="groupPrice">
+                <label>Cena (Kč)</label>
+                <input type="number" id="inputPrice" placeholder="např. 500">
+            </div>
+            <div class="form-group" id="groupExpenses">
+                <label>Náklady (Kč)</label>
+                <input type="number" id="inputExpenses" placeholder="např. čisticí prostředky">
+            </div>
+            <div class="form-group">
+                <label>Poznámky</label>
+                <textarea id="inputNotes" placeholder="nepovinné" rows="2"></textarea>
+            </div>
+            <button class="submit-btn" id="btnSubmit">Přidat</button>
+            <button class="delete-link-btn" id="btnDeleteInModal" style="display:none">Smazat tento úklid</button>
+        </div>
+    </div>
+
+    <div class="modal" id="confirmModal">
+        <div class="modal-content confirm-content">
+            <div class="confirm-text" id="confirmText">Opravdu?</div>
+            <div class="confirm-buttons">
+                <button class="confirm-btn confirm-no" id="confirmNo">Ne</button>
+                <button class="confirm-btn confirm-yes" id="confirmYes">Ano</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal" id="clientModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 class="modal-title" id="clientModalTitle">Nový klient</h2>
+                <button class="close-btn" id="btnCloseClient" aria-label="Zavřít"><svg class="ico"><use href="#i-x"/></svg></button>
+            </div>
+            <div class="form-group">
+                <label>Jméno / Označení</label>
+                <input type="text" id="clientName" placeholder="např. Paní Nováková">
+            </div>
+            <div class="form-group">
+                <label>Adresa</label>
+                <input type="text" id="clientAddress" placeholder="např. Vodičkova 12, Praha">
+            </div>
+            <div class="form-group">
+                <label>Výchozí cena (Kč)</label>
+                <input type="number" id="clientPrice" placeholder="např. 500">
+            </div>
+            <div class="form-group">
+                <label>Výchozí doba (min)</label>
+                <input type="number" id="clientDuration" placeholder="např. 90">
+            </div>
+            <div class="form-group">
+                <label>Výchozí čas příchodu</label>
+                <input type="time" id="clientTime">
+            </div>
+            <div class="form-group">
+                <label>Poznámky</label>
+                <textarea id="clientNotes" placeholder="např. klíče pod rohožkou, alergie na chlor" rows="3"></textarea>
+            </div>
+            <button class="submit-btn" id="btnSaveClient">Uložit klienta</button>
+        </div>
+    </div>
+
+    <!-- Nová faktura: výběr úklidů -->
+    <div class="modal" id="invoiceModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <span class="modal-title">Nová faktura</span>
+                <button class="close-btn" id="btnCloseInvoice" aria-label="Zavřít"><svg class="ico"><use href="#i-x"/></svg></button>
+            </div>
+            <div class="pick-summary">
+                <span>Vybráno <strong id="pickTotal">0 Kč</strong></span>
+                <button class="pick-all" id="btnPickAll">Vybrat vše</button>
+            </div>
+            <div class="pay-label">Vzhled faktury</div>
+            <div class="pay-choice" role="radiogroup" aria-label="Vzhled faktury">
+                <label><input type="radio" name="invLayout" value="rozpis" checked><span>Rozpis úklidů</span></label>
+                <label><input type="radio" name="invLayout" value="souhrn"><span>Jen celkem</span></label>
+            </div>
+            <div class="pay-label">Způsob platby</div>
+            <div class="pay-choice" role="radiogroup" aria-label="Způsob platby">
+                <label><input type="radio" name="payMethod" value="prevod" checked><span>Převodem</span></label>
+                <label><input type="radio" name="payMethod" value="hotove"><span>Hotově</span></label>
+            </div>
+            <div id="pickList"></div>
+            <button class="submit-btn" id="btnCreateInvoice">Vytvořit fakturu</button>
+        </div>
+    </div>
+
+    <!-- Smazání faktury (heslo) -->
+    <div class="modal" id="deleteInvModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <span class="modal-title" id="deleteInvTitle">Smazat fakturu</span>
+                <button class="close-btn" id="btnCloseDeleteInv" aria-label="Zavřít"><svg class="ico"><use href="#i-x"/></svg></button>
+            </div>
+            <p class="inv-panel-text" id="deleteInvText"></p>
+            <div class="form-group">
+                <label for="deleteInvPassword">Heslo pro mazání</label>
+                <input type="password" id="deleteInvPassword" inputmode="numeric" autocomplete="off">
+                <div class="form-hint" id="deleteInvHint"></div>
+            </div>
+            <button class="delete-link-btn" id="btnDeleteInvConfirm">Smazat fakturu</button>
+        </div>
+    </div>
+
+    <!-- Zobrazení faktury -->
+    <div class="invoice-viewer" id="invoiceViewer" aria-hidden="true">
+        <div class="viewer-bar no-print">
+            <button class="btn-soft" id="btnViewerBack">← Zpět</button>
+            <span class="spacer"></span>
+        </div>
+        <div class="viewer-actions no-print">
+            <button class="btn-soft btn-solid viewer-main" id="btnViewerDownload"><svg class="ico"><use href="#i-download"/></svg>Stáhnout PDF</button>
+            <button class="btn-soft viewer-main" id="btnViewerShare" style="display:none"><svg class="ico"><use href="#i-upload"/></svg>Poslat</button>
+        </div>
+        <div class="viewer-paid no-print" id="viewerPaid"></div>
+        <div class="doc" id="invoiceDoc"></div>
+        <p class="viewer-hint no-print" id="viewerHint">„Stáhnout PDF“ uloží fakturu do telefonu. „Poslat“ ji rovnou pošle třeba přes WhatsApp nebo e-mail.</p>
+    </div>
+
+    <!-- Údaje na fakturu -->
+    <div class="modal" id="invSettingsModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <span class="modal-title">Údaje na fakturu</span>
+                <button class="close-btn" id="btnCloseInvSettings" aria-label="Zavřít"><svg class="ico"><use href="#i-x"/></svg></button>
+            </div>
+
+            <div class="form-section-title">Moje údaje (dodavatel)</div>
+            <div class="form-group">
+                <label for="supIco">IČO</label>
+                <div class="ico-row">
+                    <input type="text" id="supIco" inputmode="numeric" maxlength="8" placeholder="nepovinné">
+                    <button type="button" class="btn-soft" id="btnAresSup">Načíst z ARES</button>
+                </div>
+                <div class="form-hint" id="aresSupHint">Napiš IČO a appka doplní jméno a adresu z registru. Bez IČO se doklad jmenuje „Vyúčtování“.</div>
+            </div>
+            <div class="form-group">
+                <label for="supName">Jméno a příjmení *</label>
+                <input type="text" id="supName" autocomplete="name">
+            </div>
+            <div class="form-group">
+                <label for="supAddress">Adresa</label>
+                <textarea id="supAddress" rows="2" placeholder="Ulice 12, 685 01 Bučovice"></textarea>
+            </div>
+            <div class="form-group">
+                <label for="supAccount">Číslo účtu *</label>
+                <input type="text" id="supAccount" placeholder="např. 123456789/0800">
+                <div class="form-hint">Podle něj se na faktuře vytvoří QR kód pro platbu.</div>
+            </div>
+            <label class="check-row"><input type="checkbox" id="supVatNote" checked> Nejsem plátce DPH</label>
+            <label class="check-row"><input type="checkbox" id="supTradeNote" checked> Fyzická osoba zapsaná v živnostenském rejstříku</label>
+
+            <div class="form-section-title">Komu fakturuju (odběratel)</div>
+            <div class="form-group">
+                <label for="cusIco">IČO</label>
+                <div class="ico-row">
+                    <input type="text" id="cusIco" inputmode="numeric" maxlength="8" placeholder="nepovinné">
+                    <button type="button" class="btn-soft" id="btnAresCus">Načíst z ARES</button>
+                </div>
+                <div class="form-hint" id="aresCusHint">Napiš IČO firmy a appka doplní název, adresu i DIČ.</div>
+            </div>
+            <div class="form-group">
+                <label for="cusName">Jméno nebo firma *</label>
+                <input type="text" id="cusName">
+            </div>
+            <div class="form-group">
+                <label for="cusAddress">Adresa</label>
+                <textarea id="cusAddress" rows="2"></textarea>
+            </div>
+            <div class="form-group">
+                <label for="cusDic">DIČ</label>
+                <input type="text" id="cusDic" placeholder="nepovinné">
+            </div>
+            <div class="form-group">
+                <label for="invDueDays">Splatnost (dní)</label>
+                <input type="number" id="invDueDays" min="0" value="14">
+            </div>
+
+            <button class="submit-btn" id="btnSaveInvSettings">Uložit údaje</button>
+        </div>
+    </div>
+
+    <script src="lib/qrcode.js"></script>
+    <script>
+        // ========== LOKÁLNÍ ÚLOŽIŠTĚ (IndexedDB + localStorage) ==========
+        
+        // Data
+        let cleanings = [];
+        let clients = [];
+        let invoices = []; // faktury – jen v tomhle telefonu
+        let currentMode = null;
+        let currentEditId = null;
+        let currentClientId = null;
+        let kmPrice = 7;
+        let dataLoaded = false;
+
+        // IndexedDB setup
+        let idb = null;
+        const DB_NAME = 'uklidyDB';
+        const STORE_NAME = 'appData';
+
+        function openDB() {
+            return new Promise((resolve, reject) => {
+                const request = indexedDB.open(DB_NAME, 1);
+                request.onupgradeneeded = function(e) {
+                    const db = e.target.result;
+                    if (!db.objectStoreNames.contains(STORE_NAME)) {
+                        db.createObjectStore(STORE_NAME);
+                    }
+                };
+                request.onsuccess = function(e) {
+                    idb = e.target.result;
+                    resolve(idb);
+                };
+                request.onerror = function(e) {
+                    console.error('IndexedDB error:', e);
+                    reject(e);
+                };
+            });
+        }
+
+        function idbGet(key) {
+            return new Promise((resolve) => {
+                if (!idb) { resolve(null); return; }
+                try {
+                    const tx = idb.transaction(STORE_NAME, 'readonly');
+                    const store = tx.objectStore(STORE_NAME);
+                    const req = store.get(key);
+                    req.onsuccess = () => resolve(req.result);
+                    req.onerror = () => resolve(null);
+                } catch(e) { resolve(null); }
+            });
+        }
+
+        function idbSet(key, value) {
+            return new Promise((resolve) => {
+                if (!idb) { resolve(false); return; }
+                try {
+                    const tx = idb.transaction(STORE_NAME, 'readwrite');
+                    const store = tx.objectStore(STORE_NAME);
+                    const req = store.put(value, key);
+                    req.onsuccess = () => resolve(true);
+                    req.onerror = () => resolve(false);
+                } catch(e) { resolve(false); }
+            });
+        }
+
+        // Načtení dat - IndexedDB má prioritu, localStorage je fallback
+        async function loadData() {
+            let idbData = null;
+            try {
+                idbData = await idbGet('data');
+            } catch(e) {}
+
+            let lsCleanings = [];
+            let lsClients = [];
+            let lsKmPrice = 7;
+            try {
+                lsCleanings = JSON.parse(localStorage.getItem('cleanings')) || [];
+                lsClients = JSON.parse(localStorage.getItem('clients')) || [];
+                const lsK = parseFloat(localStorage.getItem('kmPrice'));
+                lsKmPrice = isNaN(lsK) ? 7 : lsK;
+            } catch(e) {}
+
+            // faktury: z IndexedDB, jinak z localStorage (dřív než případné save())
+            let lsInvoices = [];
+            try { lsInvoices = JSON.parse(localStorage.getItem('invoices')) || []; } catch (e) {}
+            if (!Array.isArray(lsInvoices)) lsInvoices = [];
+            const idbInv = idbData && Array.isArray(idbData.invoices) ? idbData.invoices : [];
+            invoices = idbInv.length >= lsInvoices.length ? idbInv : lsInvoices;
+            if (!Array.isArray(lsCleanings)) lsCleanings = [];
+            if (!Array.isArray(lsClients)) lsClients = [];
+            if (idbData && Array.isArray(idbData.cleanings) && idbData.cleanings.length >= lsCleanings.length) {
+                // IndexedDB má víc nebo stejně dat
+                cleanings = idbData.cleanings;
+                clients = Array.isArray(idbData.clients) ? idbData.clients : [];
+                kmPrice = (typeof idbData.kmPrice === 'number') ? idbData.kmPrice : 7;
+            } else if (lsCleanings.length > 0) {
+                // localStorage má víc dat (nebo IndexedDB je prázdná)
+                cleanings = lsCleanings;
+                clients = lsClients;
+                kmPrice = lsKmPrice;
+                save(); // Synchronizovat zpět do IndexedDB
+            } else if (idbData) {
+                cleanings = Array.isArray(idbData.cleanings) ? idbData.cleanings : [];
+                clients = Array.isArray(idbData.clients) ? idbData.clients : [];
+                kmPrice = (typeof idbData.kmPrice === 'number') ? idbData.kmPrice : 7;
+            }
+
+            migrateCachedInvoices();
+
+            dataLoaded = true;
+            render();
+            renderInvoices();
+        }
+
+        // Sync indikátor
+        function showSync(saving = true) {
+            const indicator = document.getElementById('syncIndicator');
+            const icon = indicator.querySelector('.sync-icon');
+            const text = indicator.querySelector('.sync-text');
+            
+            if (saving) {
+                icon.textContent = '🔄';
+                text.textContent = 'Ukládám...';
+                indicator.classList.add('saving');
+            } else {
+                icon.textContent = '💾';
+                text.textContent = 'Uloženo';
+                indicator.classList.remove('saving');
+            }
+            
+            indicator.classList.add('show');
+            
+            if (!saving) {
+                setTimeout(() => {
+                    indicator.classList.remove('show');
+                }, 1200);
+            }
+        }
+
+        // Uložení dat - do IndexedDB i localStorage (dvojitá záloha)
+        function save() {
+            showSync(true);
+            
+            // localStorage
+            try {
+                localStorage.setItem('cleanings', JSON.stringify(cleanings));
+                localStorage.setItem('clients', JSON.stringify(clients));
+                localStorage.setItem('invoices', JSON.stringify(invoices));
+                localStorage.setItem('kmPrice', kmPrice.toString());
+            } catch(e) {
+                console.error('localStorage error:', e);
+            }
+            
+            // IndexedDB
+            idbSet('data', {
+                cleanings: cleanings,
+                clients: clients,
+                invoices: invoices,
+                kmPrice: kmPrice,
+                lastUpdate: new Date().toISOString()
+            }).then(() => {
+                showSync(false);
+            });
+        }
+
+        // Toast notifikace
+        const toastMessages = {
+            paid: [
+                "No konečně! 🙄",
+                "Div světa, zaplatili!",
+                "Tak to teda trvalo...",
+                "Dluh splacen. Prozatím. 🤝",
+                "Peníze v kapse! 💰",
+                "Mise splněna. ✔️",
+                "Odvedeno do pokladny 👑"
+            ],
+            added: [
+                "Další do sbírky! 🧹",
+                "Nová zakázka přijata 📋",
+                "Práce volá... zase 😅",
+                "Špína nemá šanci!",
+                "Další oběť čistoty 🎯"
+            ],
+            deleted: [
+                "Hotovo, zapomenuto 👋",
+                "Případ uzavřen 📁",
+                "Smazáno z historie ✨",
+                "Jako by to nikdy nebylo..."
+            ],
+            planned: [
+                "Zapsáno, nezapomenu! 📅",
+                "Další mise naplánována 🎯",
+                "Kalendář se plní...",
+                "Ještě si užij volno 😎"
+            ],
+            loaded: [
+                "Data načtena z cloudu ☁️",
+                "Připojeno k databázi ✓",
+                "Synchronizováno! 🔄"
+            ]
+        };
+
+        function showToast(type) {
+            const messages = toastMessages[type];
+            showToastText(messages[Math.floor(Math.random() * messages.length)]);
+        }
+
+        let toastTimer = null;
+        function showToastText(msg) {
+            const toast = document.getElementById('toast');
+            toast.textContent = msg;
+            toast.classList.add('show');
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => toast.classList.remove('show'), 2500);
+        }
+
+        // Format helpers
+        function formatDate(d) {
+            const dt = parseLocalDate(d);
+            const opts = {weekday:'short', day:'numeric', month:'long'};
+            if (dt.getFullYear() !== new Date().getFullYear()) opts.year = 'numeric';
+            return dt.toLocaleDateString('cs-CZ', opts);
+        }
+
+        function formatKm(v) {
+            return roundKm(v).toLocaleString('cs-CZ');
+        }
+
+        // "2026-11-08" -> Date v místním čase (ne UTC)
+        function parseLocalDate(s) {
+            const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(s || '');
+            if (!m) return new Date(s);
+            return new Date(+m[1], +m[2] - 1, +m[3]);
+        }
+
+        // Dnešní (nebo posunuté) datum jako "YYYY-MM-DD" v místním čase
+        function localISODate(offsetDays = 0) {
+            const d = new Date();
+            d.setDate(d.getDate() + offsetDays);
+            return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+        }
+
+        // Čistý výdělek z jednoho úklidu: cena + doprava - náklady
+        function netOf(c) {
+            return (c.price || 0) - (c.expenses || 0);
+        }
+
+        // Zaokrouhlení km (aby nevznikalo 0.30000000000000004)
+        function roundKm(v) {
+            return Math.round((v || 0) * 10) / 10;
+        }
+
+        // 1 úklid, 2 úklidy, 5 úklidů
+        function pocetUklidu(n) {
+            return n + (n === 1 ? ' úklid' : (n >= 2 && n <= 4) ? ' úklidy' : ' úklidů');
+        }
+
+        // Bezpečné vložení textu do HTML
+        function esc(v) {
+            return String(v == null ? '' : v)
+                .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+        }
+
+        function formatDuration(min) {
+            if (!min) return '';
+            const h = Math.floor(min / 60);
+            const m = min % 60;
+            if (h === 0) return m + ' min';
+            if (m === 0) return h + 'h';
+            return h + 'h ' + m + 'm';
+        }
+
+        // Render
+        function render() {
+            const today = new Date();
+            today.setHours(0,0,0,0);
+
+            const planned = cleanings.filter(c => {
+                if (c.paid) return false;
+                const cDate = parseLocalDate(c.date);
+                cDate.setHours(0,0,0,0);
+                return cDate > today;
+            });
+            
+            const unpaid = cleanings.filter(c => {
+                if (c.paid) return false;
+                const cDate = parseLocalDate(c.date);
+                cDate.setHours(0,0,0,0);
+                return cDate <= today;
+            });
+            
+            const history = cleanings.filter(c => c.paid);
+
+            document.getElementById('plannedCount').textContent = planned.length;
+            document.getElementById('unpaidCount').textContent = unpaid.length;
+            const dnes = new Date().toLocaleDateString('cs-CZ', {weekday:'long', day:'numeric', month:'long'});
+            document.getElementById('todayLabel').textContent = dnes.charAt(0).toUpperCase() + dnes.slice(1);
+
+            // Planned
+            const plannedSection = document.getElementById('plannedSection');
+            const plannedList = document.getElementById('plannedList');
+            if (planned.length > 0) {
+                plannedSection.style.display = 'block';
+                plannedList.innerHTML = planned
+                    .sort((a,b) => parseLocalDate(a.date) - parseLocalDate(b.date))
+                    .map(c => cardHTML(c, 'planned')).join('');
+            } else {
+                plannedSection.style.display = 'none';
+            }
+
+            // Unpaid
+            const unpaidSection = document.getElementById('unpaidSection');
+            const unpaidList = document.getElementById('unpaidList');
+            if (unpaid.length > 0) {
+                unpaidSection.style.display = 'block';
+                unpaidList.innerHTML = unpaid
+                    .sort((a,b) => parseLocalDate(b.date) - parseLocalDate(a.date))
+                    .map(c => cardHTML(c, 'unpaid')).join('');
+            } else {
+                unpaidSection.style.display = 'none';
+            }
+
+            // Empty state
+            document.getElementById('emptyState').style.display = 
+                (planned.length === 0 && unpaid.length === 0) ? 'block' : 'none';
+
+            // History
+            const historyToggle = document.getElementById('historyToggle');
+            const historyList = document.getElementById('historyList');
+            if (history.length > 0) {
+                historyToggle.style.display = 'block';
+                document.getElementById('historyCount').textContent = history.length;
+                historyList.innerHTML = history
+                    .sort((a,b) => parseLocalDate(b.date) - parseLocalDate(a.date))
+                    .map(c => cardHTML(c, 'paid')).join('');
+            } else {
+                historyToggle.style.display = 'none';
+                historyList.style.display = 'none';
+                historyList.innerHTML = '';
+                document.getElementById('historyToggleText').textContent = 'Zobrazit historii';
+            }
+
+            // Stats (only unpaid)
+            const totalMoney = unpaid.reduce((s,c) => s + (c.price || 0), 0);
+            const totalExpenses = unpaid.reduce((s,c) => s + (c.expenses || 0), 0);
+            const totalProfit = totalMoney - totalExpenses;
+            
+            document.getElementById('statCount').textContent = unpaid.length;
+            document.getElementById('statMoney').textContent = totalMoney.toLocaleString('cs-CZ') + ' Kč';
+            document.getElementById('statExpenses').textContent = totalExpenses.toLocaleString('cs-CZ') + ' Kč';
+            document.getElementById('statProfit').textContent = totalProfit.toLocaleString('cs-CZ') + ' Kč';
+
+            // Total stats (all cleanings including paid)
+            updateTotalStats();
+
+            renderCalendar();
+
+            // Add event listeners to cards
+            document.querySelectorAll('[data-action]').forEach(btn => {
+                btn.onclick = function() {
+                    const action = this.dataset.action;
+                    const id = this.dataset.id;
+                    if (action === 'edit') editItem(id);
+                    if (action === 'paid') markPaid(id);
+                    if (action === 'delete') deleteItem(id);
+                };
+            });
+        }
+
+        // =================== KALENDÁŘ ===================
+        const MESICE_1P = ['leden','únor','březen','duben','květen','červen','červenec','srpen','září','říjen','listopad','prosinec'];
+        let calYear = new Date().getFullYear();
+        let calMonth = new Date().getMonth();
+        let calSelected = localISODate(0);
+
+        function cleaningStatus(c) {
+            if (c.paid) return 'paid';
+            return c.date > localISODate(0) ? 'planned' : 'unpaid';
+        }
+
+        function renderCalendar() {
+            const grid = document.getElementById('calGrid');
+            if (!grid) return;
+            const byDay = {};
+            cleanings.forEach(c => { if (c.date) (byDay[c.date.slice(0, 10)] = byDay[c.date.slice(0, 10)] || []).push(c); });
+
+            const name = MESICE_1P[calMonth];
+            document.getElementById('calMonthLabel').textContent = name.charAt(0).toUpperCase() + name.slice(1) + ' ' + calYear;
+            const prefix = calYear + '-' + String(calMonth + 1).padStart(2, '0');
+            const inMonth = cleanings.filter(c => c.date && c.date.startsWith(prefix));
+            const sum = inMonth.reduce((t, c) => t + (c.price || 0), 0);
+            document.getElementById('calMonthSum').textContent = inMonth.length
+                ? pocetUklidu(inMonth.length) + (sum ? ' · ' + sum.toLocaleString('cs-CZ') + ' Kč' : '')
+                : 'Žádné úklidy';
+
+            const first = new Date(calYear, calMonth, 1);
+            const offset = (first.getDay() + 6) % 7; // pondělí = 0
+            const days = new Date(calYear, calMonth + 1, 0).getDate();
+            const today = localISODate(0);
+            let html = '';
+            for (let i = 0; i < offset; i++) html += '<span class="cal-day empty"></span>';
+            for (let d = 1; d <= days; d++) {
+                const iso = prefix + '-' + String(d).padStart(2, '0');
+                const list = byDay[iso] || [];
+                const wd = (offset + d - 1) % 7;
+                const order = {planned: 0, unpaid: 1, paid: 2};
+                const dots = list.map(cleaningStatus).sort((a, b) => order[a] - order[b]);
+                const cls = ['cal-day', list.length ? 'has' : '', iso === today ? 'today' : '', iso === calSelected ? 'selected' : '', wd >= 5 ? 'weekend' : ''].join(' ');
+                const label = d + '. ' + (calMonth + 1) + '.' + (list.length ? ', ' + pocetUklidu(list.length) : '');
+                html += `<button class="${cls}" data-day="${iso}" aria-label="${label}">
+                    <span class="num">${d}</span>
+                    <span class="cal-dots">${dots.slice(0, 3).map(t => '<i class="dot dot-' + t + '"></i>').join('')}${dots.length > 3 ? '<span class="cal-more">+' + (dots.length - 3) + '</span>' : ''}</span>
+                </button>`;
+            }
+            grid.innerHTML = html;
+            renderCalendarDay(byDay[calSelected] || []);
+        }
+
+        function renderCalendarDay(list) {
+            const dt = parseLocalDate(calSelected);
+            const label = dt.toLocaleDateString('cs-CZ', {weekday: 'long', day: 'numeric', month: 'long'});
+            document.getElementById('calDayTitle').innerHTML = esc(label.charAt(0).toUpperCase() + label.slice(1)) +
+                (list.length ? ' <span class="section-count">' + list.length + '</span>' : '');
+            const box = document.getElementById('calDayList');
+            const sorted = list.slice().sort((a, b) => String(a.time || '99').localeCompare(String(b.time || '99'))); // bez času na konec
+            box.innerHTML = sorted.length
+                ? sorted.map(c => cardHTML(c, cleaningStatus(c))).join('')
+                : '<p class="cal-empty-day">Tento den nic není.</p>';
+            const future = calSelected > localISODate(0);
+            const short = dt.getDate() + '. ' + (dt.getMonth() + 1) + '.';
+            document.getElementById('calAddBtn').textContent = future ? '+ Naplánovat úklid na ' + short : '+ Přidat hotový úklid z ' + short;
+        }
+
+        function setUklidyMode(mode) {
+            const cal = mode === 'cal';
+            document.getElementById('calendarMode').style.display = cal ? '' : 'none';
+            document.getElementById('listMode').style.display = cal ? 'none' : '';
+            document.getElementById('btnCalMode').classList.toggle('active', cal);
+            document.getElementById('btnListMode').classList.toggle('active', !cal);
+            document.getElementById('btnCalMode').setAttribute('aria-selected', cal);
+            document.getElementById('btnListMode').setAttribute('aria-selected', !cal);
+            try { localStorage.setItem('uklidyView', cal ? 'cal' : 'list'); } catch (e) {}
+        }
+
+        function shiftMonth(delta) {
+            calMonth += delta;
+            if (calMonth < 0) { calMonth = 11; calYear--; }
+            if (calMonth > 11) { calMonth = 0; calYear++; }
+            render();
+        }
+
+        document.getElementById('btnListMode').addEventListener('click', () => setUklidyMode('list'));
+        document.getElementById('btnCalMode').addEventListener('click', () => setUklidyMode('cal'));
+        document.getElementById('calPrev').addEventListener('click', () => shiftMonth(-1));
+        document.getElementById('calNext').addEventListener('click', () => shiftMonth(1));
+        document.getElementById('calToday').addEventListener('click', () => {
+            const n = new Date();
+            calYear = n.getFullYear(); calMonth = n.getMonth(); calSelected = localISODate(0);
+            render();
+        });
+        document.getElementById('calGrid').addEventListener('click', e => {
+            const b = e.target.closest('[data-day]');
+            if (!b) return;
+            calSelected = b.dataset.day;
+            render();
+        });
+        document.getElementById('calAddBtn').addEventListener('click', () => {
+            openModal(calSelected > localISODate(0) ? 'plan' : 'done');
+            document.getElementById('inputDate').value = calSelected;
+        });
+        // posun měsíce tahem prstu
+        (function() {
+            let x0 = null;
+            const g = document.getElementById('calGrid');
+            g.addEventListener('touchstart', e => { x0 = e.touches[0].clientX; }, {passive: true});
+            g.addEventListener('touchend', e => {
+                if (x0 === null) return;
+                const dx = e.changedTouches[0].clientX - x0;
+                x0 = null;
+                if (Math.abs(dx) > 60) shiftMonth(dx < 0 ? 1 : -1);
+            }, {passive: true});
+        })();
+        try { if (localStorage.getItem('uklidyView') === 'cal') setUklidyMode('cal'); } catch (e) {}
+
+        function updateTotalStats() {
+            const all = cleanings;
+            const paid = cleanings.filter(c => c.paid);
+            
+            // Celkem úklidů
+            document.getElementById('totalCleanings').textContent = all.length;
+            
+            // Celkem vyděláno (pouze zaplacené)
+            const totalEarned = paid.reduce((s,c) => s + netOf(c), 0);
+            document.getElementById('totalEarned').textContent = totalEarned.toLocaleString('cs-CZ') + ' Kč';
+            
+            // Celkem odpracováno
+            const totalMin = all.reduce((s,c) => s + (c.duration || 0), 0);
+            document.getElementById('totalHours').textContent = formatDuration(totalMin) || '0h';
+            
+            // Celkem najeto
+            
+            // Průměr za měsíc
+            if (paid.length > 0) {
+                const dates = paid.map(c => parseLocalDate(c.date));
+                const minDate = new Date(Math.min(...dates));
+                const maxDate = new Date(Math.max(...dates));
+                const months = Math.max(1, (maxDate.getFullYear() - minDate.getFullYear()) * 12 + (maxDate.getMonth() - minDate.getMonth()) + 1);
+                const avgMonth = Math.round(totalEarned / months);
+                document.getElementById('avgPerMonth').textContent = avgMonth.toLocaleString('cs-CZ') + ' Kč';
+            } else {
+                document.getElementById('avgPerMonth').textContent = '0 Kč';
+            }
+            
+            // Průměrná cena za úklid
+            const cleaningsWithPrice = all.filter(c => c.price > 0);
+            if (cleaningsWithPrice.length > 0) {
+                const avgPrice = Math.round(cleaningsWithPrice.reduce((s,c) => s + c.price, 0) / cleaningsWithPrice.length);
+                document.getElementById('avgPrice').textContent = avgPrice.toLocaleString('cs-CZ') + ' Kč';
+            } else {
+                document.getElementById('avgPrice').textContent = '0 Kč';
+            }
+            
+            // Průměrná doba úklidu
+            const cleaningsWithDuration = all.filter(c => c.duration > 0);
+            if (cleaningsWithDuration.length > 0) {
+                const avgDur = Math.round(cleaningsWithDuration.reduce((s,c) => s + c.duration, 0) / cleaningsWithDuration.length);
+                document.getElementById('avgDuration').textContent = avgDur + ' min';
+            } else {
+                document.getElementById('avgDuration').textContent = '0 min';
+            }
+            
+            // Render clients
+            renderClients();
+            
+            // Render address stats
+            renderAddressStats();
+            renderMonths();
+            updateBackupReminder();
+        }
+
+        function renderClients() {
+            document.getElementById('clientCount').textContent = clients.length;
+            const list = document.getElementById('clientsList');
+            
+            if (clients.length === 0) {
+                list.innerHTML = '<div style="color:var(--muted);padding:4px 0 10px">Zatím žádní klienti</div>';
+            } else {
+                list.innerHTML = clients.map(c => `
+                    <div class="client-card">
+                        <div class="client-header">
+                            <div class="client-name">${esc(c.name)}</div>
+                            <div class="client-actions">
+                                <button class="client-btn client-btn-use" data-client-action="use" data-client-id="${esc(c.id)}" title="Vytvořit úklid" aria-label="Vytvořit úklid">${icon('play', 'ico-sm')}</button>
+                                <button class="client-btn client-btn-edit" data-client-action="edit" data-client-id="${esc(c.id)}" title="Upravit" aria-label="Upravit">${icon('pencil', 'ico-sm')}</button>
+                                <button class="client-btn client-btn-delete" data-client-action="delete" data-client-id="${esc(c.id)}" title="Smazat" aria-label="Smazat">${icon('x', 'ico-sm')}</button>
+                            </div>
+                        </div>
+                        <div class="client-info">
+                            ${[esc(c.address),
+                               c.price ? esc(c.price) + ' Kč' : '',
+                               c.duration ? esc(c.duration) + ' min' : '',
+                               c.time ? 'v ' + esc(c.time) : ''].filter(Boolean).join(' · ')}
+                        </div>
+                        ${c.notes ? '<div class="client-notes">' + esc(c.notes) + '</div>' : ''}
+                    </div>
+                `).join('');
+                
+                // Event listeners pro klienty
+                document.querySelectorAll('[data-client-action]').forEach(btn => {
+                    btn.onclick = function() {
+                        const action = this.dataset.clientAction;
+                        const id = this.dataset.clientId;
+                        if (action === 'use') useClient(id);
+                        if (action === 'edit') editClient(id);
+                        if (action === 'delete') deleteClient(id);
+                    };
+                });
+            }
+        }
+
+        // ---------- Výdělek po měsících ----------
+        const MESICE = ['Leden','Únor','Březen','Duben','Květen','Červen','Červenec','Srpen','Září','Říjen','Listopad','Prosinec'];
+
+        function renderMonths() {
+            const list = document.getElementById('monthsList');
+            const today = localISODate(0);
+            const done = cleanings.filter(c => c.date && c.date <= today);
+            if (done.length === 0) {
+                list.innerHTML = '<div style="color:var(--muted);padding:4px 0">Zatím žádné hotové úklidy</div>';
+                return;
+            }
+            const months = {};
+            done.forEach(c => {
+                const key = c.date.slice(0, 7); // "2026-11"
+                if (!months[key]) months[key] = {count: 0, income: 0, expenses: 0, minutes: 0, unpaid: 0};
+                const m = months[key];
+                m.count++;
+                m.income += c.price || 0;
+                m.expenses += c.expenses || 0;
+                m.minutes += c.duration || 0;
+                if (!c.paid) m.unpaid += c.price || 0;
+            });
+            const keys = Object.keys(months).sort().reverse();
+            const maxNet = Math.max(1, ...keys.map(k => months[k].income - months[k].expenses));
+            const kc = v => v.toLocaleString('cs-CZ') + ' Kč';
+            const years = [...new Set(keys.map(k => k.slice(0, 4)))];
+
+            list.innerHTML = years.map(y => {
+                const yk = keys.filter(k => k.startsWith(y));
+                const t = yk.reduce((a, k) => ({
+                    income: a.income + months[k].income,
+                    expenses: a.expenses + months[k].expenses,
+                    count: a.count + months[k].count
+                }), {income: 0, expenses: 0, count: 0});
+                return `
+                    <div class="year-block">
+                        <div class="year-summary">
+                            <div class="year-title">Rok ${y} <span class="section-count">· ${t.count} ${t.count === 1 ? 'úklid' : (t.count >= 2 && t.count <= 4 ? 'úklidy' : 'úklidů')}</span></div>
+                            <div class="year-grid">
+                                <div><div class="v">${kc(t.income)}</div><div class="l">Příjmy</div></div>
+                                <div><div class="v" style="color:var(--red)">${kc(t.expenses)}</div><div class="l">Náklady</div></div>
+                                <div><div class="v" style="color:var(--green)">${kc(t.income - t.expenses)}</div><div class="l">Čistý</div></div>
+                            </div>
+                            <button class="btn-soft year-pdf" data-year="${y}">${icon('download', 'ico-sm')}Stáhnout přehled pro daně (PDF)</button>
+                        </div>
+                        ${yk.map(k => {
+                            const m = months[k];
+                            const net = m.income - m.expenses;
+                            const pct = Math.max(0, Math.round(net / maxNet * 100));
+                            return `
+                                <div class="month-row">
+                                    <div class="month-head">
+                                        <span class="month-name">${MESICE[parseInt(k.slice(5, 7), 10) - 1]}</span>
+                                        <span class="month-net">${kc(net)}</span>
+                                    </div>
+                                    <div class="month-bar"><span style="width:${pct}%"></span></div>
+                                    <div class="month-info">
+                                        <span>${m.count}× úklid</span>
+                                        ${m.minutes ? '<span>' + formatDuration(m.minutes) + '</span>' : ''}
+                                        ${m.expenses ? '<span>náklady ' + kc(m.expenses) + '</span>' : ''}
+                                        ${m.unpaid ? '<span class="month-unpaid">nezaplaceno ' + kc(m.unpaid) + '</span>' : ''}
+                                    </div>
+                                </div>`;
+                        }).join('')}
+                    </div>`;
+            }).join('');
+        }
+
+        // ---------- Přehled pro daně (PDF) ----------
+        // příjem se počítá k datu zaplacení (daňová evidence), náklady k datu úklidu
+        function taxDateOf(c) {
+            return c.paidAt ? localISOFromDate(new Date(c.paidAt)) : c.date;
+        }
+
+        function localISOFromDate(d) {
+            return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+        }
+
+        function taxReportHTML(year) {
+            const y = String(year);
+            const kc2 = v => Number(v || 0).toLocaleString('cs-CZ', {minimumFractionDigits: 2, maximumFractionDigits: 2}) + ' Kč';
+            const rows = MESICE.map(() => ({income: 0, expenses: 0, count: 0}));
+            cleanings.forEach(c => {
+                if (c.paid && taxDateOf(c) && taxDateOf(c).startsWith(y)) {
+                    const m = rows[parseInt(taxDateOf(c).slice(5, 7), 10) - 1];
+                    m.income += c.price || 0;
+                    m.count++;
+                }
+                if (c.date && c.date.startsWith(y) && c.date <= localISODate(0)) {
+                    rows[parseInt(c.date.slice(5, 7), 10) - 1].expenses += c.expenses || 0;
+                }
+            });
+            const tot = rows.reduce((a, m) => ({income: a.income + m.income, expenses: a.expenses + m.expenses, count: a.count + m.count}), {income: 0, expenses: 0, count: 0});
+            const unpaid = cleanings.filter(c => !c.paid && c.date && c.date.startsWith(y) && c.date <= localISODate(0));
+            const unpaidSum = unpaid.reduce((a, c) => a + (c.price || 0), 0);
+            const sup = (invSettings && invSettings.supplier) || {};
+            const myInv = invoices.filter(i => String(i.issueDate || '').startsWith(y))
+                .sort((a, b) => String(a.number).localeCompare(String(b.number)));
+            return `
+                <div class="tax-h1">Přehled příjmů a výdajů za rok ${y}</div>
+                <div class="tax-sub">${sup.name ? esc(sup.name) + (sup.ico ? ', IČO ' + esc(sup.ico) : '') + ' · ' : ''}vytvořeno ${new Date().toLocaleDateString('cs-CZ')} v aplikaci Moje úklidy</div>
+                <table>
+                    <thead><tr><th>Měsíc</th><th class="num">Zaplacené úklidy</th><th class="num">Příjmy</th><th class="num">Náklady</th><th class="num">Rozdíl</th></tr></thead>
+                    <tbody>
+                        ${rows.map((m, i) => `<tr><td>${MESICE[i]}</td><td class="num">${m.count || '–'}</td><td class="num">${m.income ? kc2(m.income) : '–'}</td><td class="num">${m.expenses ? kc2(m.expenses) : '–'}</td><td class="num">${(m.income || m.expenses) ? kc2(m.income - m.expenses) : '–'}</td></tr>`).join('')}
+                        <tr class="tax-total"><td>Celkem ${y}</td><td class="num">${tot.count}</td><td class="num">${kc2(tot.income)}</td><td class="num">${kc2(tot.expenses)}</td><td class="num">${kc2(tot.income - tot.expenses)}</td></tr>
+                    </tbody>
+                </table>
+                <p class="tax-note">Příjmy jsou podle data zaplacení, náklady podle data úklidu.${unpaid.length ? ' Nezaplaceno k dnešnímu dni: ' + pocetUklidu(unpaid.length) + ' za ' + kc2(unpaidSum) + ' – do příjmů se započítá až po zaplacení.' : ''}</p>
+                <div class="tax-h2">Vystavené faktury v roce ${y}</div>
+                ${myInv.length ? `
+                <table>
+                    <thead><tr><th>Číslo</th><th>Vystaveno</th><th>Odběratel</th><th>Stav</th><th class="num">Částka</th></tr></thead>
+                    <tbody>
+                        ${myInv.map(i => `<tr><td>${esc(i.number)}</td><td>${parseLocalDate(i.issueDate).toLocaleDateString('cs-CZ')}</td><td>${esc((i.customer || {}).name || '')}</td><td>${i.status === 'paid' ? 'zaplaceno ' + (i.paidAt ? new Date(i.paidAt).toLocaleDateString('cs-CZ') : '') : 'nezaplaceno'}</td><td class="num">${kc2(i.total)}</td></tr>`).join('')}
+                    </tbody>
+                </table>
+                <p class="tax-note">Faktury jsou celé na dalších stránkách tohoto PDF.</p>` : `<p class="tax-note">V tomto roce jsi nevystavila žádnou fakturu.</p>`}
+                <p class="tax-note" style="margin-top:22px">Pomocný přehled z aplikace, nenahrazuje daňové přiznání ani daňovou evidenci. Ověř si čísla s účetní.</p>`;
+        }
+
+        async function downloadTaxReport(year, btn) {
+            const label = btn.innerHTML;
+            btn.disabled = true;
+            btn.textContent = 'Připravuju PDF…';
+            try {
+                const pdf = await newPdf();
+                await addHtmlToPdf(pdf, taxReportHTML(year), false);
+                const myInv = invoices.filter(i => String(i.issueDate || '').startsWith(String(year)))
+                    .sort((a, b) => String(a.number).localeCompare(String(b.number)));
+                for (let i = 0; i < myInv.length; i++) {
+                    btn.textContent = 'Přidávám faktury ' + (i + 1) + '/' + myInv.length + '…';
+                    await addHtmlToPdf(pdf, invoiceDocHTML(myInv[i]), true);
+                }
+                pdf.setProperties({title: 'Přehled příjmů a výdajů ' + year, creator: 'Moje úklidy'});
+                saveFileToPhone(new File([pdf.output('blob')], 'Prehled-pro-dane-' + year + '.pdf', {type: 'application/pdf'}));
+                showToastText('Přehled uložen do složky Stažené soubory ✓');
+            } catch (e) {
+                console.warn(e);
+                showAlert(navigator.onLine ? 'Přehled se nepodařilo vytvořit, zkus to znovu.' : 'Na první vytvoření PDF je potřeba internet.');
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = label;
+            }
+        }
+
+        document.getElementById('monthsList').addEventListener('click', e => {
+            const b = e.target.closest('.year-pdf');
+            if (b) downloadTaxReport(b.dataset.year, b);
+        });
+
+        // ---------- Připomínka zálohy ----------
+        const DAY = 24 * 60 * 60 * 1000;
+
+        function getMeta(key) {
+            try { return parseInt(localStorage.getItem(key), 10) || 0; } catch (e) { return 0; }
+        }
+
+        function setMeta(key, value) {
+            try { localStorage.setItem(key, String(value)); } catch (e) {}
+        }
+
+        function daysAgoText(days) {
+            if (days <= 0) return 'dnes';
+            if (days === 1) return 'včera';
+            return 'před ' + days + ' dny';
+        }
+
+        function updateBackupReminder() {
+            const now = Date.now();
+            const last = getMeta('lastBackup');
+            const info = document.getElementById('lastBackupInfo');
+            info.textContent = last ? 'Naposledy ' + daysAgoText(Math.floor((now - last) / DAY)) : 'Zatím žádná záloha';
+
+            const banner = document.getElementById('backupBanner');
+            const snooze = getMeta('backupSnoozeUntil');
+            if (cleanings.length === 0 || now < snooze) { banner.classList.remove('show'); return; }
+
+            let show = false, text = '';
+            if (last) {
+                const days = Math.floor((now - last) / DAY);
+                if (days >= 30) {
+                    show = true;
+                    text = 'Poslední záloha byla ' + daysAgoText(days) + '. Data máš jen v telefonu, když se ztratí nebo rozbije, přijdeš o ně.';
+                }
+            } else {
+                // nikdy nezálohováno: od kdy appku používá?
+                let since = getMeta('firstUse');
+                if (!since) { since = now; setMeta('firstUse', now); }
+                const oldest = cleanings.reduce((m, c) => {
+                    const t = parseLocalDate(c.date).getTime();
+                    return isNaN(t) ? m : Math.min(m, t);
+                }, now);
+                if (now - Math.min(since, oldest) >= 7 * DAY) {
+                    show = true;
+                    text = 'Ještě sis neuložila žádnou zálohu. Data máš jen v telefonu, když se ztratí nebo rozbije, přijdeš o ně.';
+                }
+            }
+            document.getElementById('backupBannerText').textContent = text;
+            banner.classList.toggle('show', show);
+        }
+
+        function renderAddressStats() {
+            const list = document.getElementById('addressStatsList');
+            
+            // Seskupit podle adresy
+            const addressMap = {};
+            cleanings.forEach(c => {
+                const addr = String(c.address || '').toLowerCase().trim();
+                if (!addressMap[addr]) {
+                    addressMap[addr] = {
+                        address: c.address,
+                        count: 0,
+                        total: 0,
+                        totalTime: 0
+                    };
+                }
+                addressMap[addr].count++;
+                addressMap[addr].total += netOf(c);
+                addressMap[addr].totalTime += c.duration || 0;
+            });
+            
+            const addresses = Object.values(addressMap).sort((a,b) => b.count - a.count);
+            
+            if (addresses.length === 0) {
+                list.innerHTML = '<div style="color:var(--muted);padding:4px 0">Zatím žádné úklidy</div>';
+            } else {
+                list.innerHTML = addresses.map(a => `
+                    <div class="address-stat-card">
+                        <div class="address-stat-header">${esc(a.address)}</div>
+                        <div class="address-stat-info">
+                            <span><span class="address-stat-value">${a.count}×</span> úklid</span>
+                            <span><span class="address-stat-value">${a.total.toLocaleString('cs-CZ')} Kč</span> celkem</span>
+                            <span><span class="address-stat-value">${formatDuration(a.totalTime)}</span></span>
+                        </div>
+                    </div>
+                `).join('');
+            }
+        }
+
+        function icon(name, cls) {
+            return '<svg class="ico' + (cls ? ' ' + cls : '') + '" aria-hidden="true"><use href="#i-' + name + '"/></svg>';
+        }
+
+        function cardHTML(c, type) {
+            const missing = !c.price || !c.duration;
+            const id = esc(c.id);
+            const meta = [
+                c.people ? '<span>' + icon('users', 'ico-sm') + esc(c.people) + ' lidi</span>' : '',
+                c.duration ? '<span>' + icon('timer', 'ico-sm') + formatDuration(c.duration) + '</span>' : '',
+                c.expenses ? '<span>' + icon('receipt', 'ico-sm') + '−' + esc(c.expenses) + ' Kč</span>' : ''
+            ].join('');
+            return `
+                <div class="cleaning-card ${type}">
+                    <div class="cleaning-info">
+                        <div class="cleaning-address">${esc(c.address)}</div>
+                        <div class="cleaning-date">${formatDate(c.date)}${c.time ? ' v ' + esc(c.time) : ''}</div>
+                        ${meta ? '<div class="cleaning-meta">' + meta + '</div>' : ''}
+                        ${c.notes ? '<div class="cleaning-notes">' + esc(c.notes) + '</div>' : ''}
+                        ${c.invoiceNumber && type !== 'paid' ? '<div class="invoice-tag">' + icon('receipt', 'ico-sm') + 'Na faktuře ' + esc(c.invoiceNumber) + '</div>' : ''}
+                        ${missing && type !== 'paid' ? '<div class="missing-info">' + icon('pencil', 'ico-sm') + 'Doplň ' + (!c.price && !c.duration ? 'cenu a dobu' : !c.price ? 'cenu' : 'dobu') + '</div>' : ''}
+                    </div>
+                    <div class="cleaning-price${c.price ? '' : ' empty'}">${c.price ? Number(c.price).toLocaleString('cs-CZ') + ' Kč' : '– Kč'}</div>
+                    <div class="card-buttons">
+                        ${type !== 'paid' ? '<button class="btn-icon btn-edit" data-action="edit" data-id="' + id + '" aria-label="Upravit">' + icon('pencil') + '</button>' : ''}
+                        ${type === 'unpaid' ? '<button class="btn-icon btn-paid" data-action="paid" data-id="' + id + '">' + icon('check') + 'Zaplaceno</button>' : ''}
+                        ${type === 'planned' || type === 'paid' ? '<button class="btn-icon btn-delete" data-action="delete" data-id="' + id + '" aria-label="Smazat">' + icon('x') + '</button>' : ''}
+                    </div>
+                </div>
+            `;
+        }
+
+        // Custom confirm
+        let confirmCallback = null;
+
+        function showChoice(text, yesLabel, noLabel, callback) {
+            showConfirm(text, callback);
+            document.getElementById('confirmYes').textContent = yesLabel;
+            document.getElementById('confirmNo').textContent = noLabel;
+        }
+
+        function showConfirm(text, callback) {
+            document.getElementById('confirmNo').style.display = '';
+            document.getElementById('confirmNo').textContent = 'Ne';
+            document.getElementById('confirmYes').textContent = 'Ano';
+            document.getElementById('confirmText').textContent = text;
+            confirmCallback = callback;
+            document.getElementById('confirmModal').classList.add('active');
+        }
+
+        // Jen upozornění s tlačítkem OK
+        function showAlert(text) {
+            document.getElementById('confirmText').textContent = text;
+            confirmCallback = null;
+            document.getElementById('confirmNo').style.display = 'none';
+            document.getElementById('confirmYes').textContent = 'OK';
+            document.getElementById('confirmModal').classList.add('active');
+        }
+
+        function hideConfirm() {
+            document.getElementById('confirmNo').style.display = '';
+            document.getElementById('confirmYes').textContent = 'Ano';
+            document.getElementById('confirmModal').classList.remove('active');
+            confirmCallback = null;
+        }
+
+        // Client functions
+        function openClientModal(id = null) {
+            currentClientId = id;
+            document.getElementById('clientName').value = '';
+            document.getElementById('clientAddress').value = '';
+            document.getElementById('clientPrice').value = '';
+            document.getElementById('clientDuration').value = '';
+            document.getElementById('clientTime').value = '';
+            document.getElementById('clientNotes').value = '';
+            
+            if (id) {
+                const c = clients.find(x => x.id === id);
+                if (c) {
+                    document.getElementById('clientModalTitle').textContent = 'Upravit klienta';
+                    document.getElementById('clientName').value = c.name;
+                    document.getElementById('clientAddress').value = c.address;
+                    document.getElementById('clientPrice').value = c.price || '';
+                    document.getElementById('clientDuration').value = c.duration || '';
+                    document.getElementById('clientTime').value = c.time || '';
+                    document.getElementById('clientNotes').value = c.notes || '';
+                }
+            } else {
+                document.getElementById('clientModalTitle').textContent = 'Nový klient';
+            }
+            
+            document.getElementById('clientModal').classList.add('active');
+        }
+
+        function closeClientModal() {
+            document.getElementById('clientModal').classList.remove('active');
+            currentClientId = null;
+        }
+
+        function saveClient() {
+            const name = document.getElementById('clientName').value.trim();
+            const address = document.getElementById('clientAddress').value.trim();
+            
+            if (!name || !address) {
+                showAlert('Vyplň jméno a adresu');
+                return;
+            }
+            
+            const data = {
+                name: name,
+                address: address,
+                price: parseInt(document.getElementById('clientPrice').value) || 0,
+                duration: parseInt(document.getElementById('clientDuration').value) || 0,
+                time: document.getElementById('clientTime').value || '',
+                notes: document.getElementById('clientNotes').value.trim()
+            };
+            
+            if (currentClientId) {
+                const c = clients.find(x => x.id === currentClientId);
+                if (c) Object.assign(c, data);
+            } else {
+                clients.push({
+                    id: Date.now().toString(),
+                    ...data
+                });
+            }
+            
+            save();
+            render();
+            closeClientModal();
+        }
+
+        function editClient(id) {
+            openClientModal(id);
+        }
+
+        function deleteClient(id) {
+            showConfirm('Smazat klienta?', function() {
+                clients = clients.filter(x => x.id !== id);
+                save();
+                render();
+            });
+        }
+
+        function useClient(id) {
+            const c = clients.find(x => x.id === id);
+            if (c) {
+                openModal('done');
+                document.getElementById('inputAddress').value = c.address;
+                document.getElementById('inputPrice').value = c.price || '';
+                document.getElementById('inputDuration').value = c.duration || '';
+                document.getElementById('inputTime').value = c.time || '';
+            }
+        }
+
+        // Export/Import
+        function exportData() {
+            setMeta('lastBackup', Date.now());
+            setMeta('backupSnoozeUntil', 0);
+            const data = {
+                cleanings: cleanings,
+                clients: clients,
+                kmPrice: kmPrice,
+                fakturace: invSettings,
+                invoices: invoices,
+                exportDate: new Date().toISOString()
+            };
+            const blob = new Blob([JSON.stringify(data, null, 2)], {type: 'application/json'});
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'uklidy_zaloha_' + localISODate(0) + '.json';
+            document.body.appendChild(a);
+            a.click();
+            a.remove();
+            // uvolnit až po chvíli – některé mobily (Safari) jinak stažení nedokončí
+            setTimeout(() => URL.revokeObjectURL(url), 10000);
+            updateBackupReminder();
+            showToastText('Záloha uložena ✓');
+        }
+
+        function importData(file) {
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                try {
+                    const data = JSON.parse(e.target.result);
+                    const okCleanings = data && Array.isArray(data.cleanings) &&
+                        data.cleanings.every(c => c && typeof c === 'object' && c.id && c.date);
+                    const okClients = !data.clients || Array.isArray(data.clients);
+                    if (!okCleanings || !okClients) {
+                        showAlert('Tohle není platná záloha úklidů. Nic se nezměnilo.');
+                        return;
+                    }
+                    const n = data.cleanings.length;
+                    showConfirm('Načíst zálohu (' + pocetUklidu(n) + ')? Současná data (' + pocetUklidu(cleanings.length) + ') se přepíšou.', function() {
+                        cleanings = data.cleanings;
+                        clients = Array.isArray(data.clients) ? data.clients : clients;
+                        if (typeof data.kmPrice === 'number') kmPrice = data.kmPrice;
+                        if (data.fakturace && typeof data.fakturace === 'object') { invSettings = data.fakturace; saveInvoiceSettings(); }
+                        if (Array.isArray(data.invoices)) invoices = data.invoices.filter(x => x && x.id);
+                        save();
+                        render();
+                        showAlert('Záloha načtena ✓');
+                    });
+                } catch(err) {
+                    showAlert('Soubor se nepodařilo přečíst. Nic se nezměnilo.');
+                }
+            };
+            reader.readAsText(file);
+        }
+
+        // Actions
+        function editItem(id) {
+            const c = cleanings.find(x => x.id === id);
+            if (!c) return;
+            currentMode = 'edit';
+            currentEditId = id;
+            document.getElementById('modalTitle').textContent = 'Upravit úklid';
+            document.getElementById('inputAddress').value = c.address;
+            document.getElementById('inputDate').value = c.date;
+            document.getElementById('inputTime').value = c.time || '';
+            document.getElementById('inputPeople').value = c.people || '';
+            document.getElementById('inputDuration').value = c.duration || '';
+            document.getElementById('inputPrice').value = c.price || '';
+            document.getElementById('inputExpenses').value = c.expenses || '';
+            document.getElementById('inputNotes').value = c.notes || '';
+            document.getElementById('groupDuration').style.display = 'block';
+            document.getElementById('groupPrice').style.display = 'block';
+            document.getElementById('groupExpenses').style.display = 'block';
+            document.getElementById('groupClient').style.display = 'none';
+            document.getElementById('groupTime').style.display = 'block';
+            document.getElementById('btnSubmit').textContent = 'Uložit';
+            document.getElementById('btnDeleteInModal').style.display = 'block';
+            document.getElementById('modal').querySelector('.modal-content').scrollTop = 0;
+            document.getElementById('modal').classList.add('active');
+        }
+
+        function markPaid(id) {
+            showConfirm('Opravdu už máš zaplaceno?', function() {
+                const c = cleanings.find(x => x.id === id);
+                if (c) {
+                    c.paid = true;
+                    c.paidAt = new Date().toISOString();
+                    save();
+                    render();
+                    showToast('paid');
+                }
+            });
+        }
+
+        function deleteItem(id) {
+            showConfirm('Opravdu smazat?', function() {
+                cleanings = cleanings.filter(x => x.id !== id);
+                save();
+                render();
+                showToast('deleted');
+            });
+        }
+
+        function openModal(mode) {
+            currentMode = mode;
+            currentEditId = null;
+            document.getElementById('btnDeleteInModal').style.display = 'none';
+            document.getElementById('modal').querySelector('.modal-content').scrollTop = 0;
+            document.getElementById('inputClient').value = '';
+            document.getElementById('inputAddress').value = '';
+            document.getElementById('inputTime').value = '';
+            document.getElementById('inputPeople').value = '';
+            document.getElementById('inputDuration').value = '';
+            document.getElementById('inputPrice').value = '';
+            document.getElementById('inputExpenses').value = '';
+            document.getElementById('inputNotes').value = '';
+            
+            // Naplnit select klienty
+            const select = document.getElementById('inputClient');
+            select.innerHTML = '<option value="">-- Vybrat klienta --</option>' + 
+                clients.map(c => `<option value="${esc(c.id)}">${esc(c.name)}</option>`).join('');
+            
+            if (mode === 'plan') {
+                document.getElementById('modalTitle').textContent = 'Naplánovat úklid';
+                document.getElementById('btnSubmit').textContent = 'Naplánovat';
+                document.getElementById('groupDuration').style.display = 'none';
+                document.getElementById('groupPrice').style.display = 'none';
+                document.getElementById('groupExpenses').style.display = 'none';
+                document.getElementById('groupClient').style.display = 'block';
+                document.getElementById('groupTime').style.display = 'block';
+                // Tomorrow
+                document.getElementById('inputDate').value = localISODate(1);
+            } else {
+                document.getElementById('modalTitle').textContent = 'Hotový úklid';
+                document.getElementById('btnSubmit').textContent = 'Přidat';
+                document.getElementById('groupDuration').style.display = 'block';
+                document.getElementById('groupPrice').style.display = 'block';
+                document.getElementById('groupExpenses').style.display = 'block';
+                document.getElementById('groupClient').style.display = 'block';
+                document.getElementById('groupTime').style.display = 'block';
+                // Today
+                document.getElementById('inputDate').value = localISODate(0);
+            }
+            
+            document.getElementById('modal').classList.add('active');
+        }
+
+        function closeModal() {
+            document.getElementById('modal').classList.remove('active');
+        }
+
+        function submitForm() {
+            const address = document.getElementById('inputAddress').value.trim();
+            const date = document.getElementById('inputDate').value;
+            
+            if (!address || !date) {
+                showAlert('Vyplň adresu a datum');
+                return;
+            }
+
+            const data = {
+                address: address,
+                date: date,
+                time: document.getElementById('inputTime').value || '',
+                people: parseInt(document.getElementById('inputPeople').value) || 0,
+                duration: parseInt(document.getElementById('inputDuration').value) || 0,
+                price: parseInt(document.getElementById('inputPrice').value) || 0,
+                expenses: parseInt(document.getElementById('inputExpenses').value) || 0,
+                notes: document.getElementById('inputNotes').value.trim()
+            };
+
+            if (currentMode === 'edit' && currentEditId) {
+                const c = cleanings.find(x => x.id === currentEditId);
+                if (c) Object.assign(c, data);
+            } else {
+                cleanings.push({
+                    id: Date.now().toString(),
+                    ...data,
+                    paid: false
+                });
+                // Toast podle typu
+                if (currentMode === 'plan') {
+                    showToast('planned');
+                } else {
+                    showToast('added');
+                }
+            }
+
+            closeModal();
+            save();
+            render();
+        }
+
+        // Event listeners
+        document.getElementById('btnPlan').addEventListener('click', function() {
+            openModal('plan');
+        });
+
+        document.getElementById('btnDone').addEventListener('click', function() {
+            openModal('done');
+        });
+
+        document.getElementById('btnClose').addEventListener('click', closeModal);
+
+        document.getElementById('inputClient').addEventListener('change', function() {
+            const clientId = this.value;
+            if (clientId) {
+                const c = clients.find(x => x.id === clientId);
+                if (c) {
+                    document.getElementById('inputAddress').value = c.address;
+                    document.getElementById('inputPrice').value = c.price || '';
+                    document.getElementById('inputDuration').value = c.duration || '';
+                    document.getElementById('inputTime').value = c.time || '';
+                }
+            }
+        });
+
+        document.getElementById('btnSubmit').addEventListener('click', submitForm);
+
+        document.getElementById('btnDeleteInModal').addEventListener('click', function() {
+            const id = currentEditId;
+            if (!id) return;
+            showConfirm('Opravdu smazat tento úklid?', function() {
+                closeModal();
+                cleanings = cleanings.filter(x => x.id !== id);
+                save();
+                render();
+                showToast('deleted');
+            });
+        });
+
+        document.getElementById('modal').addEventListener('click', function(e) {
+            if (e.target === this) closeModal();
+        });
+
+        document.getElementById('historyToggle').addEventListener('click', function() {
+            const list = document.getElementById('historyList');
+            const label = document.getElementById('historyToggleText');
+            if (list.style.display === 'none' || list.style.display === '') {
+                list.style.display = 'block';
+                label.textContent = 'Skrýt historii';
+            } else {
+                list.style.display = 'none';
+                label.textContent = 'Zobrazit historii';
+            }
+        });
+
+        document.getElementById('helpToggle').addEventListener('click', function() {
+            document.getElementById('helpContent').classList.toggle('active');
+        });
+
+        document.getElementById('settingsToggle').addEventListener('click', function() {
+            document.getElementById('settingsContent').classList.toggle('active');
+        });
+
+        document.getElementById('totalStatsToggle').addEventListener('click', function() {
+            document.getElementById('totalStatsContent').classList.toggle('active');
+        });
+
+        document.getElementById('clientsToggle').addEventListener('click', function() {
+            document.getElementById('clientsContent').classList.toggle('active');
+        });
+
+        document.getElementById('monthsToggle').addEventListener('click', function() {
+            document.getElementById('monthsContent').classList.toggle('active');
+        });
+
+        document.getElementById('btnBackupNow').addEventListener('click', function() {
+            exportData();
+        });
+
+        document.getElementById('btnBackupLater').addEventListener('click', function() {
+            setMeta('backupSnoozeUntil', Date.now() + 3 * DAY);
+            document.getElementById('backupBanner').classList.remove('show');
+        });
+
+        document.getElementById('addressStatsToggle').addEventListener('click', function() {
+            document.getElementById('addressStatsContent').classList.toggle('active');
+        });
+
+        document.getElementById('btnAddClient').addEventListener('click', function() {
+            openClientModal();
+        });
+
+        document.getElementById('btnCloseClient').addEventListener('click', closeClientModal);
+        document.getElementById('btnSaveClient').addEventListener('click', saveClient);
+
+        document.getElementById('clientModal').addEventListener('click', function(e) {
+            if (e.target === this) closeClientModal();
+        });
+
+        document.getElementById('btnExport').addEventListener('click', exportData);
+        
+        document.getElementById('btnImport').addEventListener('click', function() {
+            document.getElementById('fileImport').click();
+        });
+
+        document.getElementById('fileImport').addEventListener('change', function(e) {
+            if (e.target.files.length > 0) {
+                importData(e.target.files[0]);
+                e.target.value = '';
+            }
+        });
+
+        document.getElementById('confirmNo').addEventListener('click', hideConfirm);
+        
+        document.getElementById('confirmYes').addEventListener('click', function() {
+            const cb = confirmCallback;
+            hideConfirm();
+            if (cb) {
+                try { cb(); } catch (e) { console.error(e); }
+            }
+        });
+
+        document.getElementById('confirmModal').addEventListener('click', function(e) {
+            if (e.target === this) hideConfirm();
+        });
+
+        // ---------- Aktivace: appka běží jen na telefonu, pro který je kód ----------
+        const LIC_SECRET = '741a3736c18e588872c218507badeb6d';
+        const LIC_ALPH = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+        let licDevice = '';
+        function licNorm(t) { return String(t || '').toUpperCase().replace(/[^A-Z0-9]/g, ''); }
+        function licFormat(t, n) { t = licNorm(t); return t.slice(0, n) + '-' + t.slice(n); }
+        async function licExpected(dev) {
+            const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(LIC_SECRET + '|' + licNorm(dev)));
+            return [...new Uint8Array(buf)].slice(0, 8).map(b => LIC_ALPH[b % 32]).join('');
+        }
+        async function licGetDevice() {
+            let d = '';
+            try { d = localStorage.getItem('licDevice') || ''; } catch (e) {}
+            if (!d) d = (await idbGet('licDevice')) || '';
+            if (!/^[A-Z2-9]{6}$/.test(d)) {
+                const r = crypto.getRandomValues(new Uint8Array(6));
+                d = [...r].map(b => LIC_ALPH[b % 32]).join('');
+            }
+            try { localStorage.setItem('licDevice', d); } catch (e) {}
+            idbSet('licDevice', d);
+            return d;
+        }
+        async function licCheck() {
+            const lock = document.getElementById('licLock');
+            if (!window.crypto || !crypto.subtle) {
+                document.getElementById('licDevice').textContent = '—';
+                document.getElementById('licMsg').className = 'lic-msg err';
+                document.getElementById('licMsg').textContent = 'Otevři appku přes internetovou adresu (https).';
+                return;
+            }
+            licDevice = await licGetDevice();
+            document.getElementById('licDevice').textContent = licFormat(licDevice, 3);
+            let saved = '';
+            try { saved = localStorage.getItem('licCode') || ''; } catch (e) {}
+            if (!saved) saved = (await idbGet('licCode')) || '';
+            if (saved && licNorm(saved) === await licExpected(licDevice)) {
+                try { localStorage.setItem('licCode', saved); } catch (e) {}
+                idbSet('licCode', saved);
+                lock.classList.add('hidden');
+            }
+        }
+        async function licActivate() {
+            const msg = document.getElementById('licMsg');
+            const code = licNorm(document.getElementById('licInput').value);
+            if (code.length !== 8) { msg.className = 'lic-msg err'; msg.textContent = 'Aktivační kód má 8 znaků.'; return; }
+            if (code !== await licExpected(licDevice)) {
+                msg.className = 'lic-msg err';
+                msg.textContent = 'Tenhle kód nepatří k tomuto telefonu. Zkontroluj ho, prosím.';
+                return;
+            }
+            try { localStorage.setItem('licCode', code); } catch (e) {}
+            await idbSet('licCode', code);
+            msg.className = 'lic-msg ok'; msg.textContent = 'Hotovo, appka je aktivovaná ✓';
+            setTimeout(() => document.getElementById('licLock').classList.add('hidden'), 700);
+        }
+        document.getElementById('licActivate').addEventListener('click', licActivate);
+        document.getElementById('licInput').addEventListener('keydown', e => { if (e.key === 'Enter') licActivate(); });
+        document.getElementById('licInput').addEventListener('input', function() {
+            const t = licNorm(this.value).slice(0, 8);
+            this.value = t.length > 4 ? t.slice(0, 4) + '-' + t.slice(4) : t;
+        });
+        document.getElementById('licCopy').addEventListener('click', async function() {
+            const txt = licFormat(licDevice, 3);
+            try { await navigator.clipboard.writeText(txt); this.textContent = 'Zkopírováno ✓'; }
+            catch (e) { this.textContent = 'Kód: ' + txt; }
+            setTimeout(() => { this.textContent = 'Zkopírovat kód'; }, 2000);
+        });
+
+        // Init - požádat o trvalé úložiště a načíst data
+        (async function init() {
+            // Požádat prohlížeč o trvalé úložiště (data se nesmažou při čištění)
+            if (navigator.storage && navigator.storage.persist) {
+                try {
+                    const isPersisted = await navigator.storage.persisted();
+                    if (!isPersisted) {
+                        const granted = await navigator.storage.persist();
+                        console.log('Trvalé úložiště:', granted ? 'povoleno' : 'zamítnuto');
+                    } else {
+                        console.log('Trvalé úložiště: již aktivní');
+                    }
+                } catch(e) {}
+            }
+            
+            try {
+                await openDB();
+            } catch(e) {
+                console.error('IndexedDB se nepodařilo otevřít, používám jen localStorage');
+            }
+            
+            await licCheck();
+            await loadData();
+        })();
+
+
+        // =====================================================================
+        // FAKTURY – ukládají se jen v tomhle telefonu (spolu s úklidy a v záloze)
+        // =====================================================================
+        let currentView = 'uklidy';
+
+        function loadInvoiceSettings() {
+            try {
+                const s = JSON.parse(localStorage.getItem('fakturace') || 'null');
+                if (s && typeof s === 'object') return s;
+            } catch (e) {}
+            return {key: '', supplier: {}, customer: {}, dueDays: 14, vatNote: true};
+        }
+
+        let invSettings = loadInvoiceSettings();
+
+        function saveInvoiceSettings() {
+            try { localStorage.setItem('fakturace', JSON.stringify(invSettings)); } catch (e) {}
+        }
+
+        // vystavuje faktury (má vyplněné údaje) – jinak jen prohlíží (šéfová)
+        function isIssuer() {
+            return !!(invSettings.supplier && invSettings.supplier.name &&
+                      invSettings.supplier.account && invSettings.customer && invSettings.customer.name);
+        }
+
+        function invoiceReady() {
+            return isIssuer();
+        }
+
+        async function sha256hex(text) {
+            const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
+            return [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2, '0')).join('');
+        }
+
+        // Kdo fakturu vytvořil: náhodné ID tohohle telefonu (je i v záloze)
+        function myId() {
+            if (!invSettings.deviceId) {
+                const b = new Uint8Array(12);
+                crypto.getRandomValues(b);
+                invSettings.deviceId = 'z' + [...b].map(x => x.toString(16).padStart(2, '0')).join('');
+                saveInvoiceSettings();
+            }
+            return invSettings.deviceId;
+        }
+
+        // Jednorázově převezme vlastní faktury z dřívější online verze (uložené v telefonu)
+        function migrateCachedInvoices() {
+            if (invoices.length) return;
+            let cached = [];
+            try { cached = JSON.parse(localStorage.getItem('invoicesCache') || '[]'); } catch (e) {}
+            if (!Array.isArray(cached) || !cached.length) return;
+            const me = invSettings.deviceId;
+            invoices = cached.filter(x => x && x.id && (!x.creatorId || x.creatorId === me))
+                .map(x => { const c = Object.assign({}, x); delete c.private; return c; });
+            if (invoices.length) save();
+        }
+
+        // Propíše stav faktur do úklidů (zaplacení, smazání)
+        function syncInvoices() {
+            let changed = false;
+            const byId = {};
+            invoices.forEach(inv => { byId[inv.id] = inv; });
+            cleanings.forEach(c => {
+                if (!c.invoiceId) return;
+                const inv = byId[c.invoiceId];
+                if (!inv) {
+                    delete c.invoiceId; delete c.invoiceNumber; changed = true;
+                } else if (inv.status === 'paid' && !c.paid) {
+                    c.paid = true; c.paidAt = inv.paidAt || new Date().toISOString(); changed = true;
+                }
+            });
+            if (changed) { save(); render(); }
+            renderInvoices();
+        }
+
+        function formatPeriod(items) {
+            const dates = items.map(i => i.date).filter(Boolean).sort();
+            if (!dates.length) return '';
+            const a = parseLocalDate(dates[0]), b = parseLocalDate(dates[dates.length - 1]);
+            const f = d => d.getDate() + '. ' + (d.getMonth() + 1) + '.';
+            if (dates[0] === dates[dates.length - 1]) return f(a) + ' ' + a.getFullYear();
+            return f(a) + ' – ' + f(b) + ' ' + b.getFullYear();
+        }
+
+        function invoiceCardHTML(inv) {
+            const paid = inv.status === 'paid';
+            const n = (inv.items || []).length;
+            const title = docTitle(inv) + ' ' + esc(inv.number);
+            const status = paid
+                ? 'Zaplaceno' + (inv.paidAt ? ' ' + new Date(inv.paidAt).toLocaleDateString('cs-CZ') : '')
+                : 'Splatnost ' + formatDate(inv.dueDate);
+            const id = esc(inv.id);
+            return `
+                <div class="invoice-card ${paid ? 'paid' : ''}">
+                    <div class="invoice-top">
+                        <span class="invoice-number">${title}</span>
+                        <span class="invoice-total">${Number(inv.total || 0).toLocaleString('cs-CZ')} Kč</span>
+                    </div>
+                    <div class="invoice-sub">${esc(formatPeriod(inv.items || []))} · ${pocetUklidu(n)} · ${inv.paymentMethod === 'hotove' ? 'hotově' : 'převodem'}</div>
+                    <div class="invoice-status">${status}</div>
+                    ${(isDownloaded(inv.id)
+                        ? '<div class="invoice-saved">' + icon('check', 'ico-sm') + 'Uloženo v telefonu</div>'
+                        : '<button class="invoice-save-link" data-inv-action="download" data-inv-id="' + id + '">' + icon('download', 'ico-sm') + 'Uložit do telefonu</button>')}
+                    <div class="invoice-buttons">
+                        ${'<button class="btn-icon btn-delete" data-inv-action="delete" data-inv-id="' + id + '" aria-label="Smazat fakturu">' + icon('trash') + '</button>'}
+                        <button class="btn-soft" data-inv-action="view" data-inv-id="${id}">Zobrazit</button>
+                        ${!paid ? '<button class="btn-icon btn-paid" data-inv-action="paid" data-inv-id="' + id + '">' + icon('check') + 'Zaplaceno</button>' : ''}
+                    </div>
+                </div>`;
+        }
+
+        function renderInvoices() {
+            if (!document.getElementById('invOpenList')) return;
+            const issuer = isIssuer();
+            document.getElementById('invStartPanel').style.display = issuer ? 'none' : 'block';
+            document.getElementById('invCodePanel').style.display = issuer ? 'block' : 'none';
+            document.getElementById('invIssuerTitle').textContent = issuer ? 'Vystavuješ jako ' + invSettings.supplier.name : '';
+
+            const sorted = invoices.slice().sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)));
+            const open = sorted.filter(i => i.status !== 'paid');
+            const paid = sorted.filter(i => i.status === 'paid');
+
+            document.getElementById('invOpenSection').style.display = open.length ? 'block' : 'none';
+            document.getElementById('invPaidSection').style.display = paid.length ? 'block' : 'none';
+            const emptyEl = document.getElementById('invEmpty');
+            emptyEl.style.display = (!open.length && !paid.length) ? 'block' : 'none';
+            emptyEl.style.display = (!open.length && !paid.length && issuer) ? 'block' : 'none';
+            emptyEl.innerHTML = '<strong>Zatím žádné faktury</strong>Tlačítkem „Nová faktura“ vybereš hotové úklidy a vytvoříš z nich fakturu.';
+            document.getElementById('invOpenCount').textContent = open.length;
+            document.getElementById('invPaidCount').textContent = paid.length;
+            document.getElementById('invOpenList').innerHTML = open.map(invoiceCardHTML).join('');
+            document.getElementById('invPaidList').innerHTML = paid.map(invoiceCardHTML).join('');
+            document.getElementById('tabInvBadge').textContent = open.length || '';
+            if (currentView === 'faktury') {
+                document.getElementById('barFaktury').style.display = issuer ? '' : 'none';
+            }
+        }
+
+        // ---------- vzhled faktury (doklad) ----------
+        function docTitle(inv) {
+            return inv.supplier && inv.supplier.ico ? 'Faktura' : 'Vyúčtování';
+        }
+
+        function mod97(numStr) {
+            let r = 0;
+            for (const ch of numStr) r = (r * 10 + (+ch)) % 97;
+            return r;
+        }
+
+        // české číslo účtu -> IBAN (CZ)
+        function toIBAN(account) {
+            const s = String(account || '').replace(/\s+/g, '').toUpperCase();
+            if (/^CZ\d{22}$/.test(s)) return s;
+            const m = /^(?:(\d{1,6})-)?(\d{2,10})\/(\d{4})$/.exec(s);
+            if (!m) return null;
+            const bban = m[3] + (m[1] || '').padStart(6, '0') + m[2].padStart(10, '0');
+            const check = 98 - mod97(bban + '123500');
+            return 'CZ' + String(check).padStart(2, '0') + bban;
+        }
+
+        function asciiOnly(s) {
+            return String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^\x20-\x7E]/g, '').replace(/\*/g, '');
+        }
+
+        function qrPaymentSvg(inv, vs) {
+            const iban = toIBAN(inv.supplier && inv.supplier.account);
+            if (!iban || typeof qrcode !== 'function') return '';
+            const spd = 'SPD*1.0*ACC:' + iban + '*AM:' + Number(inv.total || 0).toFixed(2) + '*CC:CZK' +
+                (inv.dueDate ? '*DT:' + inv.dueDate.replace(/-/g, '') : '') +
+                '*X-VS:' + vs + '*MSG:' + asciiOnly(docTitle(inv) + ' ' + inv.number).slice(0, 60);
+            const q = qrcode(0, 'M');
+            q.addData(spd);
+            q.make();
+            return q.createSvgTag({cellSize: 4, margin: 2, scalable: true});
+        }
+
+        function invoiceDocHTML(inv) {
+            const d = x => x ? parseLocalDate(x).toLocaleDateString('cs-CZ') : '–';
+            const kc2 = v => Number(v || 0).toLocaleString('cs-CZ', {minimumFractionDigits: 2, maximumFractionDigits: 2}) + ' Kč';
+            const vs = String(inv.number || '').replace(/\D/g, '');
+            const s = inv.supplier || {}, c = inv.customer || {};
+            const iban = toIBAN(s.account);
+            const cash = inv.paymentMethod === 'hotove';
+            const qr = cash ? '' : qrPaymentSvg(inv, vs);
+            return `
+                <div class="doc-head">
+                    <div class="doc-title">${docTitle(inv).toUpperCase()}</div>
+                    <div class="doc-number"><span>číslo</span>${esc(inv.number)}</div>
+                </div>
+                <div class="parties">
+                    <div>
+                        <div class="party-label">Dodavatel</div>
+                        <div class="party-name">${esc(s.name)}</div>
+                        ${s.address ? '<div class="party-line">' + esc(s.address) + '</div>' : ''}
+                        ${s.ico ? '<div>IČO: ' + esc(s.ico) + '</div>' : ''}
+                        ${inv.vatNote ? '<div>Nejsem plátce DPH.</div>' : ''}
+                        ${inv.tradeNote ? '<div>Fyzická osoba zapsaná v živnostenském rejstříku.</div>' : ''}
+                    </div>
+                    <div>
+                        <div class="party-label">Odběratel</div>
+                        <div class="party-name">${esc(c.name)}</div>
+                        ${c.address ? '<div class="party-line">' + esc(c.address) + '</div>' : ''}
+                        ${c.ico ? '<div>IČO: ' + esc(c.ico) + '</div>' : ''}
+                        ${c.dic ? '<div>DIČ: ' + esc(c.dic) + '</div>' : ''}
+                    </div>
+                </div>
+                <div class="facts">
+                    <div><div class="fact-label">Datum vystavení</div><div class="fact-value">${d(inv.issueDate)}</div></div>
+                    <div><div class="fact-label">Datum splatnosti</div><div class="fact-value">${d(inv.dueDate)}</div></div>
+                    <div><div class="fact-label">Období</div><div class="fact-value">${esc(formatPeriod(inv.items || []))}</div></div>
+                    <div><div class="fact-label">Způsob platby</div><div class="fact-value">${cash ? 'Hotově' : 'Převodem'}</div></div>
+                    ${cash ? '' : '<div><div class="fact-label">Číslo účtu</div><div class="fact-value">' + esc(s.account) + '</div></div>'}
+                    ${cash ? '' : '<div><div class="fact-label">Variabilní symbol</div><div class="fact-value">' + esc(vs) + '</div></div>'}
+                </div>
+                ${inv.layout === 'souhrn' ? `
+                <table>
+                    <thead><tr><th>Popis</th><th class="num">Celková doba</th><th class="num">Cena</th></tr></thead>
+                    <tbody>
+                        <tr>
+                            <td>Úklidové práce</td>
+                            <td class="num">${(() => { const m = (inv.items || []).reduce((t, i) => t + (i.duration || 0), 0); return m ? formatDuration(m) : '–'; })()}</td>
+                            <td class="num">${kc2(inv.total)}</td>
+                        </tr>
+                    </tbody>
+                </table>` : `
+                <table>
+                    <thead><tr><th>Datum</th><th>Popis</th><th class="num hide-sm">Doba</th><th class="num">Částka</th></tr></thead>
+                    <tbody>
+                        ${(inv.items || []).map(i => `
+                            <tr>
+                                <td>${d(i.date)}</td>
+                                <td>Úklid – ${esc(i.address)}</td>
+                                <td class="num hide-sm">${i.duration ? formatDuration(i.duration) : ''}</td>
+                                <td class="num">${kc2(i.price)}</td>
+                            </tr>`).join('')}
+                    </tbody>
+                </table>`}
+                <div class="totals">
+                    ${qr ? '<div class="qr">' + qr + 'QR Platba</div>' : ''}
+                    <div class="grand">
+                        <div class="grand-label">Celkem k úhradě</div>
+                        <div class="grand-value">${kc2(inv.total)}</div>
+                    </div>
+                </div>
+                <div class="doc-foot">${cash ? (inv.status === 'paid' ? 'Uhrazeno v hotovosti.' : '') : (iban ? 'IBAN: ' + esc(iban) : '')}</div>`;
+        }
+
+        let viewedInvoiceId = null;
+
+        function openInvoiceViewer(id) {
+            const inv = invoices.find(x => x.id === id);
+            if (!inv) return;
+            viewedInvoiceId = id;
+            document.getElementById('invoiceDoc').innerHTML = invoiceDocHTML(inv);
+            document.getElementById('viewerPaid').textContent = inv.status === 'paid'
+                ? 'Zaplaceno' + (inv.paidAt ? ' ' + new Date(inv.paidAt).toLocaleDateString('cs-CZ') : '') : '';
+            document.getElementById('btnViewerShare').style.display = canShareFiles() ? '' : 'none';
+            document.getElementById('viewerHint').textContent = canShareFiles()
+                ? '„Stáhnout PDF“ uloží fakturu do telefonu do složky Stažené soubory (Download). Faktury si schovávej aspoň 3 roky. „Poslat“ ji rovnou pošle třeba přes WhatsApp nebo e-mail.'
+                : '„Stáhnout PDF“ uloží fakturu do složky Stažené soubory. Faktury si schovávej aspoň 3 roky.';
+            const v = document.getElementById('invoiceViewer');
+            v.classList.add('active');
+            v.setAttribute('aria-hidden', 'false');
+            v.scrollTop = 0;
+        }
+
+        function closeInvoiceViewer() {
+            const v = document.getElementById('invoiceViewer');
+            v.classList.remove('active');
+            v.setAttribute('aria-hidden', 'true');
+            viewedInvoiceId = null;
+        }
+
+        document.getElementById('btnViewerBack').addEventListener('click', closeInvoiceViewer);
+
+        // ---------- PDF faktury ----------
+        let pdfLibsPromise = null;
+
+        function loadScript(src) {
+            return new Promise((resolve, reject) => {
+                const el = document.createElement('script');
+                el.src = src;
+                el.onload = resolve;
+                el.onerror = () => reject(new Error('Nenačetlo se ' + src));
+                document.head.appendChild(el);
+            });
+        }
+
+        function loadPdfLibs() {
+            if (!pdfLibsPromise) {
+                pdfLibsPromise = Promise.all([loadScript('lib/html2canvas.min.js'), loadScript('lib/jspdf.umd.min.js')])
+                    .catch(e => { pdfLibsPromise = null; throw e; });
+            }
+            return pdfLibsPromise;
+        }
+
+        function invoiceFileName(inv) {
+            return asciiOnly(docTitle(inv)).replace(/\s+/g, '-') + '-' + String(inv.number || '').replace(/[^0-9A-Za-z-]/g, '') + '.pdf';
+        }
+
+        // vykreslí HTML (A4) do PDF; první stránku přidá jen když už PDF něco obsahuje
+        async function addHtmlToPdf(pdf, innerHtml, startNewPage) {
+            const holder = document.createElement('div');
+            holder.style.cssText = 'position:fixed;left:-10000px;top:0;width:794px;background:#fff;';
+            holder.innerHTML = '<div class="doc doc-a4">' + innerHtml + '</div>';
+            document.body.appendChild(holder);
+            let canvas;
+            try {
+                canvas = await html2canvas(holder.firstChild, {scale: 2, backgroundColor: '#ffffff', logging: false});
+            } finally {
+                holder.remove();
+            }
+            const margin = 8, pageW = 210 - 2 * margin, pageH = 297 - 2 * margin;
+            const pxPerMm = canvas.width / pageW;
+            const slicePx = Math.floor(pageH * pxPerMm);
+            for (let y = 0, page = 0; y < canvas.height; y += slicePx, page++) {
+                const h = Math.min(slicePx, canvas.height - y);
+                const part = document.createElement('canvas');
+                part.width = canvas.width;
+                part.height = h;
+                const ctx = part.getContext('2d');
+                ctx.fillStyle = '#fff';
+                ctx.fillRect(0, 0, part.width, part.height);
+                ctx.drawImage(canvas, 0, y, canvas.width, h, 0, 0, canvas.width, h);
+                if (page > 0 || startNewPage) pdf.addPage();
+                pdf.addImage(part.toDataURL('image/jpeg', 0.92), 'JPEG', margin, margin, pageW, h / pxPerMm);
+            }
+        }
+
+        async function newPdf() {
+            await loadPdfLibs();
+            if (document.fonts && document.fonts.ready) await document.fonts.ready;
+            const {jsPDF} = window.jspdf;
+            return new jsPDF({unit: 'mm', format: 'a4', orientation: 'portrait', compress: true});
+        }
+
+        async function makeInvoicePdf(inv) {
+            const pdf = await newPdf();
+            await addHtmlToPdf(pdf, invoiceDocHTML(inv), false);
+            pdf.setProperties({title: docTitle(inv) + ' ' + inv.number, creator: 'Moje úklidy'});
+            return new File([pdf.output('blob')], invoiceFileName(inv), {type: 'application/pdf'});
+        }
+
+        async function withPdf(btn, busyText, action, invArg) {
+            const inv = invArg || invoices.find(x => x.id === viewedInvoiceId);
+            if (!inv) return;
+            const label = btn ? btn.innerHTML : '';
+            if (btn) { btn.disabled = true; btn.textContent = busyText; }
+            else showToastText(busyText);
+            try {
+                const file = await makeInvoicePdf(inv);
+                await action(file, inv);
+            } catch (e) {
+                if (e && e.name === 'AbortError') return; // sdílení zrušeno
+                console.warn(e);
+                showAlert(navigator.onLine ? 'PDF se nepodařilo vytvořit, zkus to znovu.' : 'Na první stažení PDF je potřeba internet. Pak už to půjde i bez něj.');
+            } finally {
+                if (btn) { btn.disabled = false; btn.innerHTML = label; }
+            }
+        }
+
+        // ---------- uložené faktury v telefonu ----------
+        function downloadedSet() {
+            try { return new Set(JSON.parse(localStorage.getItem('invDownloaded') || '[]')); } catch (e) { return new Set(); }
+        }
+
+        function markDownloaded(id) {
+            const set = downloadedSet();
+            set.add(id);
+            try { localStorage.setItem('invDownloaded', JSON.stringify([...set])); } catch (e) {}
+        }
+
+        function isDownloaded(id) {
+            return downloadedSet().has(id);
+        }
+
+        function saveFileToPhone(file) {
+            const url = URL.createObjectURL(file);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = file.name;
+            document.body.appendChild(a);
+            a.click();
+            a.remove();
+            setTimeout(() => URL.revokeObjectURL(url), 30000);
+        }
+
+        function downloadInvoice(inv, btn) {
+            return withPdf(btn, 'Připravuju PDF…', async (file) => {
+                saveFileToPhone(file);
+                markDownloaded(inv.id);
+                renderInvoices();
+                showToastText('Uloženo do složky Stažené soubory ✓');
+            }, inv);
+        }
+
+        function canShareFiles() {
+            try {
+                return !!(navigator.canShare && navigator.canShare({files: [new File(['x'], 'a.pdf', {type: 'application/pdf'})]}));
+            } catch (e) { return false; }
+        }
+
+        document.getElementById('btnViewerDownload').addEventListener('click', function() {
+            const inv = invoices.find(x => x.id === viewedInvoiceId);
+            if (inv) downloadInvoice(inv, this);
+        });
+
+        document.getElementById('btnViewerShare').addEventListener('click', function() {
+            withPdf(this, 'Připravuju…', async (file, inv) => {
+                await navigator.share({files: [file], title: docTitle(inv) + ' ' + inv.number,
+                    text: docTitle(inv) + ' ' + inv.number + ' – ' + Number(inv.total || 0).toLocaleString('cs-CZ') + ' Kč'});
+            });
+        });
+
+        // ---------- přepínání pohledů ----------
+        function switchView(view) {
+            currentView = view;
+            document.getElementById('viewUklidy').style.display = view === 'uklidy' ? '' : 'none';
+            document.getElementById('viewFaktury').style.display = view === 'faktury' ? '' : 'none';
+            document.getElementById('barUklidy').style.display = view === 'uklidy' ? '' : 'none';
+            document.getElementById('barFaktury').style.display = view === 'faktury' && invoiceReady() ? '' : 'none';
+            document.getElementById('tabUklidy').classList.toggle('active', view === 'uklidy');
+            document.getElementById('tabFaktury').classList.toggle('active', view === 'faktury');
+            document.getElementById('tabUklidy').setAttribute('aria-selected', view === 'uklidy');
+            document.getElementById('tabFaktury').setAttribute('aria-selected', view === 'faktury');
+            window.scrollTo(0, 0);
+            if (view === 'faktury') {
+                syncInvoices();
+            }
+        }
+
+        document.getElementById('tabUklidy').addEventListener('click', () => switchView('uklidy'));
+        document.getElementById('tabFaktury').addEventListener('click', () => switchView('faktury'));
+
+        // ---------- údaje na fakturu ----------
+        function openInvSettings() {
+            const s = invSettings.supplier || {}, c = invSettings.customer || {};
+            document.getElementById('supName').value = s.name || '';
+            document.getElementById('supAddress').value = s.address || '';
+            document.getElementById('supIco').value = s.ico || '';
+            document.getElementById('supAccount').value = s.account || '';
+            document.getElementById('supVatNote').checked = invSettings.vatNote !== false;
+            document.getElementById('supTradeNote').checked = invSettings.tradeNote !== false;
+            document.getElementById('cusDic').value = c.dic || '';
+            resetAresHints();
+            document.getElementById('cusName').value = c.name || '';
+            document.getElementById('cusAddress').value = c.address || '';
+            document.getElementById('cusIco').value = c.ico || '';
+            document.getElementById('invDueDays').value = invSettings.dueDays == null ? 14 : invSettings.dueDays;
+            const m = document.getElementById('invSettingsModal');
+            m.querySelector('.modal-content').scrollTop = 0;
+            m.classList.add('active');
+        }
+
+        function closeInvSettings() {
+            document.getElementById('invSettingsModal').classList.remove('active');
+        }
+
+        function saveInvSettingsForm() {
+            const v = id => document.getElementById(id).value.trim();
+            if (!v('supName') || !v('supAccount') || !v('cusName')) {
+                showAlert('Vyplň aspoň své jméno, číslo účtu a komu fakturuješ.');
+                return;
+            }
+            invSettings.supplier = {name: v('supName'), address: v('supAddress'), ico: v('supIco'), account: v('supAccount')};
+            invSettings.customer = {name: v('cusName'), address: v('cusAddress'), ico: v('cusIco'), dic: v('cusDic')};
+            const due = parseInt(v('invDueDays'), 10);
+            invSettings.dueDays = isNaN(due) || due < 0 ? 14 : due;
+            invSettings.vatNote = document.getElementById('supVatNote').checked;
+            invSettings.tradeNote = document.getElementById('supTradeNote').checked;
+            for (const [id, label] of [['supIco', 'Tvoje IČO'], ['cusIco', 'IČO odběratele']]) {
+                const ico = v(id);
+                if (ico && !icoValid(ico)) { showAlert(label + ' nevypadá správně, zkontroluj číslice.'); return; }
+            }
+            myId();
+            saveInvoiceSettings();
+            closeInvSettings();
+            renderInvoices();
+            showToastText('Údaje uloženy ✓');
+        }
+
+        // ---------- ARES: doplnění údajů podle IČO ----------
+        function icoValid(ico) {
+            const s = String(ico).replace(/\s/g, '');
+            if (!/^\d{8}$/.test(s)) return false;
+            let sum = 0;
+            for (let i = 0; i < 7; i++) sum += (+s[i]) * (8 - i);
+            const c = (11 - (sum % 11)) % 10;
+            return c === +s[7];
+        }
+
+        function aresAddress(sidlo) {
+            if (!sidlo) return '';
+            const cislo = [sidlo.cisloDomovni, sidlo.cisloOrientacni ? sidlo.cisloOrientacni + (sidlo.cisloOrientacniPismeno || '') : '']
+                .filter(Boolean).join('/');
+            const ulice = sidlo.nazevUlice ? sidlo.nazevUlice + ' ' + cislo : (sidlo.nazevCastiObce || sidlo.nazevObce || '') + ' ' + cislo;
+            const psc = sidlo.psc ? String(sidlo.psc).replace(/^(\d{3})(\d{2})$/, '$1 $2') : '';
+            const obec = sidlo.nazevMestskeCastiObvodu && /^Praha/.test(sidlo.nazevMestskeCastiObvodu) ? sidlo.nazevMestskeCastiObvodu : (sidlo.nazevObce || '');
+            if (!cislo || !obec) return sidlo.textovaAdresa || '';
+            return ulice.trim() + '\n' + (psc + ' ' + obec).trim();
+        }
+
+        function resetAresHints() {
+            const a = document.getElementById('aresSupHint'), b = document.getElementById('aresCusHint');
+            a.className = 'form-hint'; a.textContent = 'Napiš IČO a appka doplní jméno a adresu z registru. Bez IČO se doklad jmenuje „Vyúčtování“.';
+            b.className = 'form-hint'; b.textContent = 'Napiš IČO firmy a appka doplní název, adresu i DIČ.';
+        }
+
+        async function aresLookup(who) {
+            const pre = who === 'sup' ? 'sup' : 'cus';
+            const hint = document.getElementById(who === 'sup' ? 'aresSupHint' : 'aresCusHint');
+            const btn = document.getElementById(who === 'sup' ? 'btnAresSup' : 'btnAresCus');
+            const ico = document.getElementById(pre + 'Ico').value.replace(/\s/g, '');
+            document.getElementById(pre + 'Ico').value = ico;
+            const fail = t => { hint.className = 'form-hint err'; hint.textContent = t; };
+            if (!icoValid(ico)) return fail('Tohle IČO nevypadá správně (8 číslic, kontrolní číslo nesedí).');
+            btn.disabled = true;
+            hint.className = 'form-hint'; hint.textContent = 'Hledám v ARES…';
+            try {
+                const res = await fetch('https://ares.gov.cz/ekonomicke-subjekty-v-be/rest/ekonomicke-subjekty/' + ico);
+                if (res.status === 404) return fail('Firma s tímhle IČO v registru není.');
+                if (!res.ok) throw new Error('HTTP ' + res.status);
+                const j = await res.json();
+                document.getElementById(pre + 'Name').value = j.obchodniJmeno || '';
+                document.getElementById(pre + 'Address').value = aresAddress(j.sidlo);
+                if (who === 'cus') document.getElementById('cusDic').value = j.dic || '';
+                if (who === 'sup') {
+                    // 101 = fyzická osoba podnikající (živnostník)
+                    document.getElementById('supTradeNote').checked = String(j.pravniForma) === '101';
+                }
+                hint.className = 'form-hint ok';
+                hint.textContent = 'Doplněno z ARES: ' + (j.obchodniJmeno || '');
+            } catch (e) {
+                fail(navigator.onLine ? 'ARES teď neodpovídá, vyplň údaje ručně.' : 'Nejsi připojená k internetu.');
+            } finally {
+                btn.disabled = false;
+            }
+        }
+
+        document.getElementById('btnAresSup').addEventListener('click', () => aresLookup('sup'));
+        document.getElementById('btnAresCus').addEventListener('click', () => aresLookup('cus'));
+
+        document.getElementById('btnInvSetup').addEventListener('click', openInvSettings);
+        document.getElementById('btnInvSettings').addEventListener('click', openInvSettings);
+        document.getElementById('btnInvSettingsMenu').addEventListener('click', openInvSettings);
+        document.getElementById('btnCloseInvSettings').addEventListener('click', closeInvSettings);
+        document.getElementById('btnSaveInvSettings').addEventListener('click', saveInvSettingsForm);
+        document.getElementById('invSettingsModal').addEventListener('click', function(e) {
+            if (e.target === this) closeInvSettings();
+        });
+
+        // ---------- nová faktura ----------
+        // hotové úklidy, které ještě nejsou na faktuře – nezaplacené i už zaplacené
+        function invoiceCandidates() {
+            const today = localISODate(0);
+            const free = cleanings
+                .filter(c => !c.invoiceId && c.date && c.date <= today)
+                .sort((a, b) => parseLocalDate(b.date) - parseLocalDate(a.date));
+            return {unpaid: free.filter(c => !c.paid), paid: free.filter(c => c.paid)};
+        }
+
+        // řádek výběru: zaškrtnutí + cena, kterou jde přímo přepsat
+        function pickRowHTML(c, checked) {
+            const has = !!c.price;
+            return `
+                <div class="pick-row" data-id="${esc(c.id)}">
+                    <label class="pick-main">
+                        <input type="checkbox" class="pick-check" value="${esc(c.id)}" ${has && checked ? 'checked' : ''}>
+                        <span class="grow">
+                            <span class="pick-addr">${esc(c.address)}</span><br>
+                            <span class="pick-date">${formatDate(c.date)}${c.duration ? ' · ' + formatDuration(c.duration) : ''}</span>
+                        </span>
+                    </label>
+                    <span class="pick-price-box">
+                        <input type="number" class="pick-price-input" inputmode="numeric" min="0" step="1"
+                               value="${has ? esc(c.price) : ''}" placeholder="cena" aria-label="Cena za úklid ${esc(c.address)}">
+                        <span>Kč</span>
+                    </span>
+                </div>`;
+        }
+
+        function pickPrice(id) {
+            const row = document.querySelector('#pickList .pick-row[data-id="' + CSS.escape(id) + '"]');
+            const v = row ? parseInt(row.querySelector('.pick-price-input').value, 10) : NaN;
+            return isNaN(v) || v < 0 ? 0 : v;
+        }
+
+        function updatePickTotal() {
+            const ids = [...document.querySelectorAll('#pickList .pick-check:checked')].map(i => i.value);
+            const total = ids.reduce((s, id) => s + pickPrice(id), 0);
+            document.getElementById('pickTotal').textContent = total.toLocaleString('cs-CZ') + ' Kč';
+            const btn = document.getElementById('btnCreateInvoice');
+            btn.disabled = ids.length === 0;
+            btn.textContent = ids.length ? 'Vytvořit fakturu (' + pocetUklidu(ids.length) + ')' : 'Vyber úklidy';
+        }
+
+        function openInvoiceModal() {
+            if (!invoiceReady()) { openInvSettings(); return; }
+            const {unpaid, paid} = invoiceCandidates();
+            const box = document.getElementById('pickList');
+            if (!unpaid.length && !paid.length) {
+                showAlert('Nemáš žádné hotové úklidy, které by ještě nebyly na faktuře.');
+                return;
+            }
+            const lastPay = invSettings.lastPayMethod === 'hotove' ? 'hotove' : 'prevod';
+            const lastLayout = invSettings.lastLayout === 'rozpis' ? 'rozpis' : 'souhrn'; // výchozí: Jen celkem
+            document.querySelectorAll('input[name="invLayout"]').forEach(i => { i.checked = i.value === lastLayout; });
+            document.querySelectorAll('input[name="payMethod"]').forEach(i => { i.checked = i.value === lastPay; });
+            box.innerHTML =
+                (unpaid.length ? '<div class="pick-group">Nezaplacené</div>' + unpaid.map(c => pickRowHTML(c, true)).join('') : '') +
+                (paid.length ? '<div class="pick-group">Už zaplacené</div><div class="pick-group-hint">Zaškrtni, pokud na ně potřebuješ fakturu.</div>' +
+                    paid.map(c => pickRowHTML(c, !unpaid.length && paid.length === 1)).join('') : '');
+            updatePickTotal();
+            const m = document.getElementById('invoiceModal');
+            m.querySelector('.modal-content').scrollTop = 0;
+            m.classList.add('active');
+        }
+
+        function closeInvoiceModal() {
+            document.getElementById('invoiceModal').classList.remove('active');
+        }
+
+        async function createInvoice() {
+            const ids = [...document.querySelectorAll('#pickList .pick-check:checked')].map(i => i.value);
+            const chosen = cleanings.filter(c => ids.includes(c.id)).sort((a, b) => parseLocalDate(a.date) - parseLocalDate(b.date));
+            if (!chosen.length) return;
+            const prices = {};
+            chosen.forEach(c => { prices[c.id] = pickPrice(c.id); });
+            const noPrice = chosen.filter(c => !prices[c.id]);
+            if (noPrice.length) {
+                showAlert('Doplň cenu u: ' + noPrice.map(c => c.address).join(', '));
+                return;
+            }
+            const btn = document.getElementById('btnCreateInvoice');
+            btn.disabled = true;
+            btn.textContent = 'Ukládám…';
+            try {
+                // číslo faktury: rok + pořadí (2026-001)
+                const year = localISODate(0).slice(0, 4);
+                const maxSeq = invoices
+                    .map(i => String(i && i.number || ''))
+                    .filter(n => n.startsWith(year + '-'))
+                    .reduce((m, n) => Math.max(m, parseInt(n.slice(5), 10) || 0), 0);
+                const number = year + '-' + String(maxSeq + 1).padStart(3, '0');
+                const id = 'f' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+                const total = chosen.reduce((s, c) => s + prices[c.id], 0);
+                const allPaid = chosen.every(c => c.paid);
+                const inv = {
+                    id,
+                    number,
+                    createdAt: new Date().toISOString(),
+                    issueDate: localISODate(0),
+                    dueDate: localISODate(invSettings.dueDays == null ? 14 : invSettings.dueDays),
+                    supplier: invSettings.supplier,
+                    customer: invSettings.customer,
+                    paymentMethod: (document.querySelector('input[name="payMethod"]:checked') || {}).value === 'hotove' ? 'hotove' : 'prevod',
+                    layout: (document.querySelector('input[name="invLayout"]:checked') || {}).value === 'souhrn' ? 'souhrn' : 'rozpis',
+                    vatNote: invSettings.vatNote !== false,
+                    tradeNote: invSettings.tradeNote !== false && !!(invSettings.supplier && invSettings.supplier.ico),
+                    items: chosen.map(c => ({
+                        date: c.date,
+                        address: c.address || '',
+                        duration: c.duration || 0,
+                        price: prices[c.id]
+                    })),
+                    cleaningIds: chosen.map(c => c.id),
+                    creatorId: myId(),
+                    total,
+                    status: allPaid ? 'paid' : 'open',
+                    paidAt: allPaid ? new Date().toISOString() : null
+                };
+                invSettings.lastPayMethod = inv.paymentMethod;
+                invSettings.lastLayout = inv.layout;
+                saveInvoiceSettings();
+                // upravené ceny se uloží i k úklidům, ať sedí výdělky a statistiky
+                chosen.forEach(c => { c.price = prices[c.id]; c.invoiceId = id; c.invoiceNumber = number; });
+                invoices.push(inv);
+                save();
+                render();
+                closeInvoiceModal();
+                renderInvoices();
+                showChoice('Faktura ' + number + ' na ' + total.toLocaleString('cs-CZ') + ' Kč je hotová' +
+                    (allPaid ? ' (rovnou mezi zaplacenými).' : '.') +
+                    '\n\nUlož si ji i do telefonu – faktury je potřeba schovávat aspoň 3 roky.',
+                    'Uložit do telefonu', 'Později', () => downloadInvoice(inv));
+            } catch (e) {
+                console.warn(e);
+                showAlert('Fakturu se nepodařilo uložit, zkus to znovu.');
+            } finally {
+                updatePickTotal();
+            }
+        }
+
+        document.getElementById('btnNewInvoice').addEventListener('click', openInvoiceModal);
+        document.getElementById('btnCloseInvoice').addEventListener('click', closeInvoiceModal);
+        document.getElementById('btnCreateInvoice').addEventListener('click', createInvoice);
+        document.getElementById('pickList').addEventListener('change', updatePickTotal);
+        document.getElementById('pickList').addEventListener('input', function(e) {
+            const inp = e.target.closest('.pick-price-input');
+            if (inp) {
+                const box = inp.closest('.pick-row').querySelector('.pick-check');
+                if (parseInt(inp.value, 10) > 0) box.checked = true;
+            }
+            updatePickTotal();
+        });
+        document.getElementById('btnPickAll').addEventListener('click', function() {
+            const boxes = [...document.querySelectorAll('#pickList .pick-check')];
+            const all = boxes.every(b => b.checked);
+            boxes.forEach(b => { b.checked = !all; });
+            updatePickTotal();
+        });
+        document.getElementById('invoiceModal').addEventListener('click', function(e) {
+            if (e.target === this) closeInvoiceModal();
+        });
+
+        // ---------- smazání faktury (jen nezaplacené) ----------
+        function propagatePaid() {
+            let changed = false;
+            invoices.forEach(inv => {
+                if (inv.status !== 'paid') return;
+                (inv.cleaningIds || []).forEach(cid => {
+                    const c = cleanings.find(x => x.id === cid);
+                    if (c && !c.paid) { c.paid = true; c.paidAt = inv.paidAt || new Date().toISOString(); changed = true; }
+                });
+            });
+            if (changed) { save(); render(); }
+        }
+
+        function markInvoicePaid(id) {
+            const inv = invoices.find(x => x.id === id);
+            if (!inv) return;
+            showConfirm('Faktura ' + inv.number + ' na ' + Number(inv.total || 0).toLocaleString('cs-CZ') + ' Kč je zaplacená?', async function() {
+                Object.assign(inv, {status: 'paid', paidAt: new Date().toISOString()});
+                save();
+                propagatePaid();
+                renderInvoices();
+                showToast('paid');
+            });
+        }
+
+        document.getElementById('viewFaktury').addEventListener('click', function(e) {
+            const v = e.target.closest('[data-inv-action="view"]');
+            if (v) { openInvoiceViewer(v.dataset.invId); return; }
+            const dl = e.target.closest('[data-inv-action="download"]');
+            if (dl) {
+                const inv = invoices.find(x => x.id === dl.dataset.invId);
+                if (inv) downloadInvoice(inv, dl);
+                return;
+            }
+            const pd = e.target.closest('[data-inv-action="paid"]');
+            if (pd) { markInvoicePaid(pd.dataset.invId); return; }
+            const b = e.target.closest('[data-inv-action="delete"]');
+            if (!b) return;
+            const inv = invoices.find(x => x.id === b.dataset.invId);
+            if (inv) openDeleteInvoice(inv);
+        });
+
+        // ---------- mazání faktury za heslem ----------
+        // v kódu je jen otisk hesla pro mazání
+        const DELETE_CHECK = '16b83af925e7003b0240c726d609f8c9dd43cea3ddf2e9e827506a5ad5da7b27';
+        let deletingInvoiceId = null;
+
+        function openDeleteInvoice(inv) {
+            deletingInvoiceId = inv.id;
+            const paid = inv.status === 'paid';
+            document.getElementById('deleteInvTitle').textContent = 'Smazat ' + docTitle(inv).toLowerCase() + ' ' + inv.number;
+            document.getElementById('deleteInvText').textContent = paid
+                ? 'Faktura je už zaplacená. Úklidy z ní zůstanou zaplacené a půjdou dát na novou fakturu. Máš ji uloženou v PDF?'
+                : 'Úklidy z ní se uvolní a půjdou dát na novou fakturu.';
+            const input = document.getElementById('deleteInvPassword');
+            input.value = '';
+            const h = document.getElementById('deleteInvHint');
+            h.className = 'form-hint';
+            h.textContent = '';
+            document.getElementById('deleteInvModal').classList.add('active');
+            setTimeout(() => input.focus(), 50);
+        }
+
+        function closeDeleteInvoice() {
+            document.getElementById('deleteInvModal').classList.remove('active');
+            deletingInvoiceId = null;
+        }
+
+        async function confirmDeleteInvoice() {
+            const id = deletingInvoiceId;
+            const inv = invoices.find(x => x.id === id);
+            if (!inv) { closeDeleteInvoice(); return; }
+            const h = document.getElementById('deleteInvHint');
+            const pw = document.getElementById('deleteInvPassword').value.trim();
+            if (await sha256hex('moje-uklidy-smazat:' + pw) !== DELETE_CHECK) {
+                h.className = 'form-hint err';
+                h.textContent = 'Špatné heslo pro mazání.';
+                document.getElementById('deleteInvPassword').select();
+                return;
+            }
+            const btn = document.getElementById('btnDeleteInvConfirm');
+            btn.disabled = true;
+            try {
+                cleanings.forEach(c => { if (c.invoiceId === id) { delete c.invoiceId; delete c.invoiceNumber; } });
+                invoices = invoices.filter(x => x.id !== id);
+                save();
+                render();
+                closeDeleteInvoice();
+                renderInvoices();
+                showToastText('Faktura ' + inv.number + ' smazána');
+            } catch (err) {
+                h.className = 'form-hint err';
+                h.textContent = 'Faktura se nesmazala, zkus to znovu.';
+            } finally {
+                btn.disabled = false;
+            }
+        }
+
+        document.getElementById('btnDeleteInvConfirm').addEventListener('click', confirmDeleteInvoice);
+        document.getElementById('btnCloseDeleteInv').addEventListener('click', closeDeleteInvoice);
+        document.getElementById('deleteInvPassword').addEventListener('keydown', e => { if (e.key === 'Enter') confirmDeleteInvoice(); });
+        document.getElementById('deleteInvModal').addEventListener('click', function(e) { if (e.target === this) closeDeleteInvoice(); });
+
+        renderInvoices();
+
+        // ---------- Appka na ploše (PWA) ----------
+        if ('serviceWorker' in navigator) {
+            // když se nainstaluje nová verze appky, stránka se jednou sama obnoví
+            const hadController = !!navigator.serviceWorker.controller;
+            let reloading = false;
+            navigator.serviceWorker.addEventListener('controllerchange', () => {
+                if (!hadController || reloading) return;
+                reloading = true;
+                location.reload();
+            });
+            window.addEventListener('load', () => {
+                navigator.serviceWorker.register('sw.js', {updateViaCache: 'none'})
+                    .then(reg => {
+                        // při každém návratu do appky zkontrolovat novou verzi
+                        document.addEventListener('visibilitychange', () => {
+                            if (document.visibilityState === 'visible') reg.update().catch(() => {});
+                        });
+                    })
+                    .catch(e => console.warn('SW:', e));
+            });
+        }
+
+        let installPrompt = null;
+        const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+        const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+
+        function updateInstallRow() {
+            const row = document.getElementById('installRow');
+            const btn = document.getElementById('btnInstall');
+            const hint = document.getElementById('installHint');
+            if (isStandalone) { row.style.display = 'none'; return; }
+            row.style.display = '';
+            if (installPrompt) {
+                btn.style.display = '';
+                hint.textContent = '';
+            } else if (isIOS) {
+                btn.style.display = 'none';
+                hint.textContent = 'V Safari klepni dole na Sdílet (čtvereček se šipkou) a vyber „Přidat na plochu“. Pozor: appka na ploše má na iPhonu vlastní paměť, takže nejdřív tady dej Záloha → Uložit a v appce na ploše pak Načíst.';
+            } else {
+                btn.style.display = 'none';
+                hint.textContent = 'V prohlížeči otevři menu (⋮ vpravo nahoře) a vyber „Přidat na plochu“ nebo „Nainstalovat aplikaci“.';
+            }
+        }
+
+        window.addEventListener('beforeinstallprompt', e => {
+            e.preventDefault();
+            installPrompt = e;
+            updateInstallRow();
+        });
+
+        window.addEventListener('appinstalled', () => {
+            installPrompt = null;
+            document.getElementById('installRow').style.display = 'none';
+            showAlert('Hotovo, appka je na ploše ✓');
+        });
+
+        document.getElementById('btnInstall').addEventListener('click', async () => {
+            if (!installPrompt) return;
+            installPrompt.prompt();
+            await installPrompt.userChoice;
+            installPrompt = null;
+            updateInstallRow();
+        });
+
+        updateInstallRow();
+    </script>
+</body>
+</html>
